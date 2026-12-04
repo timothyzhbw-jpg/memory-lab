@@ -231,3 +231,16 @@ def test_install_docs_agree_and_distinguish_session_install():
     assert "打开插件详情" in chinese and "它自己不会完成安装" in chinese
     assert "工作区信任" in chinese and "静默忽略这条市场登记" in chinese
     assert "效果相同" not in chinese
+
+
+def test_mcp_registration_blocks_agree_in_both_languages():
+    """The MCP page's commands and the DeepSeek Harness patch entry are the same in both languages; only the
+    comments in the shell blocks are translated."""
+    english = (REPO / "docs/mcp.md").read_text(encoding="utf-8")
+    chinese = (REPO / "docs/mcp.zh-CN.md").read_text(encoding="utf-8")
+
+    def commands(text: str) -> list[str]:
+        return [re.sub(r"[ \t]+#.*", "", block) for block in _fences(text, "bash")]
+    assert commands(english) == commands(chinese)
+    assert any("agy mcp add memlab" in block for block in commands(english))
+    assert _fences(english, "yaml") == _fences(chinese, "yaml") != []

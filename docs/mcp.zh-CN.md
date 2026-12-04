@@ -27,7 +27,7 @@ MCP 服务器需要 POSIX 的 `O_NOFOLLOW` 和相对于目录文件描述符打�
 
 使用相对于根目录的路径时，工具返回的就是在该根目录运行对应命令打印的文本。有的命令会多一个结尾换行。审计报告中的路径会解析成相对于服务器根目录的规范路径，因此 CLI 使用绝对路径或符号链接别名时，显示的路径标签可能不同。`memfalsify claims` 的形状不同：它按 JSONL 逐行打印，`memfalsify_claims` 把同样的对象收成一个 JSON 数组。
 
-`memory_file` 可以是命令行能审计的任何文件：`MEMORY.md`、`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`，或 Cursor、Copilot、Windsurf、Claude Code 的规则文件（见 README）。没有发现文件的工具；要列出仓库里的指令文件，请运行 `memfalsify discover`。
+`memory_file` 可以是命令行能审计的任何文件：`MEMORY.md`、`CLAUDE.md`、`AGENTS.md`、`AGENTS.local.md`、`GEMINI.md`，或 Cursor、Copilot、Windsurf、Antigravity、Claude Code 的规则文件（见 README）。没有发现文件的工具；要列出仓库里的指令文件，请运行 `memfalsify discover`。
 
 所有工具的 `format` 都只能是 `markdown` 或 `json`。CLI 的 `--format html` 网页是给人看的，不是给 Agent 的，而且服务器不写任何文件，所以要分享 HTML 报告，请运行 CLI。
 
@@ -121,7 +121,7 @@ memlab-mcp --root /absolute/path/to/data --allow-model-verifiers \
 | `--openai-api-key-env` | 存放 key 的环境变量名，覆盖服务商的默认变量。绝不是 key 本身 |
 | `--openai-response-format` | `json_schema`、`json_object` 或 `text`；`deepseek` 默认 `json_object`，其他情况（包括任何 `--openai-base-url`）默认 `json_schema` |
 
-服务器启动时检查这些参数，值不合法就以退出码 2 退出，并且不回显 URL 或变量名。没有 `--openai-model` 时，`verifier: "openai"` 的调用会以“未配置”为由被拒绝。key 变量必须在服务器进程的环境里：注册服务器时用 `-e`（Claude Code）或 `--env`（Codex）传入，或者从已设置该变量的 shell 启动客户端。每次调用的记忆和证据文本都会发到这个端点；预设、响应格式以及 key 如何不出现在输出里，见[本地开发说明](local-setup.zh-CN.md)。
+服务器启动时检查这些参数，值不合法就以退出码 2 退出，并且不回显 URL 或变量名。没有 `--openai-model` 时，`verifier: "openai"` 的调用会以“未配置”为由被拒绝。key 变量必须在服务器进程的环境里：注册服务器时用 `-e`（Claude Code、Antigravity）、`--env`（Codex）或补丁条目里的 `env:`（DeepSeek Harness）传入，或者从已设置该变量的 shell 启动客户端。DeepSeek Harness 会从服务器的环境里去掉名字含 `KEY` 的变量，所以在它那里只能用 `env:`。每次调用的记忆和证据文本都会发到这个端点；预设、响应格式以及 key 如何不出现在输出里，见[本地开发说明](local-setup.zh-CN.md)。
 
 ## 注册到 Claude Code
 
@@ -152,3 +152,36 @@ codex mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/da
 ```
 
 `--env KEY=VALUE` 给 stdio 服务器设置环境变量。多个变量就重复这个旗标。这条命令会在 `~/.codex/config.toml` 里写一张 `[mcp_servers.memlab]` 表；表的内容和 Codex 的技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。其余选项见 [Codex 文档](https://developers.openai.com/codex)。
+
+## 注册到 Antigravity
+
+用 Antigravity CLI（`agy`）1.5.21 和 1.5.24 核对过。下面的命令与 `agy mcp add --help` 一致。旗标写在名字前面，`--` 让 `--root` 传给 `memlab-mcp`：
+
+```bash
+agy mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/data
+```
+
+`-e KEY=value` 给服务器设置环境变量。这条命令把服务器写进 `~/.gemini/config/mcp_config.json`，对所有项目生效，`agy mcp list` 能看到它。只给一个项目用的话，Antigravity 1.5.24 还会读取启动 `agy` 的文件夹里的 `.agents/mcp_config.json`。这个文件的写法和技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。在打印模式（`agy -p`）下，Antigravity 没法询问时会直接拒绝 MCP 调用，所以这种运行要加 `--settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'`，而且会消耗你的 Antigravity 额度。
+
+## 注册到 DeepSeek Harness
+
+DeepSeek Harness（`dsh`）是一个编程 Agent，和上面 `--openai-provider` 的 `deepseek` 预设是两回事。用 dsh 0.2.1-rc.2 核对过。它没有注册 MCP 服务器的命令：服务器是补丁文件里的一项；补丁文件是一个 YAML 列表，用 `--patch` 叠加到一次运行上。
+
+```yaml
+- insert:
+    - id: mcp-memlab
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: memlab
+        transport: stdio
+        command: /absolute/path/to/memlab-mcp
+        args: ['--root', '/absolute/path/to/data']
+        toolCallTimeoutMs: 60000
+        failOnStartupError: true
+```
+
+```bash
+dsh --profile headless --patch /absolute/path/to/memlab.patch.yml "List the claims in MEMORY.md with the memlab tools."
+```
+
+工具名形如 `mcp__memlab__<tool>`，资源通过 dsh 的 `list_mcp_resources` 和 `read_mcp_resource` 工具读取。dsh 0.2.1-rc.2 不支持 MCP 提示词，所以没有那三个提示词。`config` 下的 `env:` 映射给服务器设置环境变量；要传模型验证器的 key 只能用它，因为 dsh 会从服务器的环境里去掉名字含 `KEY`、`PASSWORD`、`SECRET` 或 `TOKEN` 的所有变量。值可以写成 `!!js process.env.ANTHROPIC_API_KEY`，这是 dsh 会求值的表达式，key 就不必写进文件。传 key 这一步没有试过。试运行没有调用模型，因为没有配置 key：工具是由一个按固定脚本应答的替身驱动的。真正运行会花你的 DeepSeek 额度。技能目录、用 `--dump-config` 检查的方法，以及怎样让这一项每次运行都生效，见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。
