@@ -1,10 +1,10 @@
-# 把 Memory Lab 装进 Claude Code 和 Codex
+# 把 Memory Lab 装进 Claude Code、Codex、Antigravity 和 DeepSeek Harness
 
 [English](install-agents.md) | 中文
 
-Memory Lab 给 Agent 提供两个技能 [`memfalsify`](../skills/memfalsify/SKILL.md) 和 [`orgmemory`](../skills/orgmemory/SKILL.md)，以及只读的 [`memlab` MCP 服务器](mcp.zh-CN.md)。对 Claude Code 来说，本仓库就是一个插件市场：装一次插件，两个技能和服务器都有了。Codex 则分两步：复制技能，再用一条命令注册服务器。
+Memory Lab 给 Agent 提供两个技能 [`memfalsify`](../skills/memfalsify/SKILL.md) 和 [`orgmemory`](../skills/orgmemory/SKILL.md)，以及只读的 [`memlab` MCP 服务器](mcp.zh-CN.md)。对 Claude Code 来说，本仓库就是一个插件市场：装一次插件，两个技能和服务器都有了。Codex 则分两步：复制技能，再用一条命令注册服务器。Antigravity 和 DeepSeek Harness 也是复制技能；服务器在 Antigravity 里用一条命令或一个项目文件注册，在 DeepSeek Harness 里用一个补丁文件注册。
 
-两条路都不会安装 Python 包。技能调用 `memfalsify` 和 `orgmemory`，服务器就是 `memlab-mcp` 命令，所以先把它们装好。
+这几条路都不会安装 Python 包。技能调用 `memfalsify` 和 `orgmemory`，服务器就是 `memlab-mcp` 命令，所以先把它们装好。
 
 ## 1. 安装命令行工具
 
@@ -17,7 +17,7 @@ cd memory-lab
 source .venv/bin/activate
 ```
 
-`./scripts/setup-local.sh` 把四个包装进 `.venv` 并运行测试（见 [local-setup.zh-CN.md](local-setup.zh-CN.md)）。Agent 通过启动它的那个 shell 的 `PATH` 找到 `memfalsify`、`orgmemory` 和 `memlab-mcp`，所以要在已激活虚拟环境的 shell 里启动 `claude` 或 `codex`。用 `memlab-mcp --help` 和 `memfalsify --help` 检查一下。
+`./scripts/setup-local.sh` 把四个包装进 `.venv` 并运行测试（见 [local-setup.zh-CN.md](local-setup.zh-CN.md)）。Agent 通过启动它的那个 shell 的 `PATH` 找到 `memfalsify`、`orgmemory` 和 `memlab-mcp`，所以要在已激活虚拟环境的 shell 里启动 `claude`、`codex`、`agy` 或 `dsh`。用 `memlab-mcp --help` 和 `memfalsify --help` 检查一下。
 
 ## 2. Claude Code：安装插件
 
@@ -99,9 +99,106 @@ Codex 没有文档化的项目目录占位符，所以 `--root` 是一个绝对�
 
 Codex 也能把本仓库加成插件市场，因为 OpenAI 把 `.claude-plugin/marketplace.json` 列为兼容旧格式的插件市场位置。本仓库不支持这条路。在 Codex 0.162.1 上测试时，`codex plugin add memory-lab@memory-lab` 把技能加载成 `memory-lab:memfalsify` 和 `memory-lab:orgmemory`，但把 `${CLAUDE_PROJECT_DIR}` 原样传给了 `memlab-mcp`，服务器因此拒绝启动。请用上面的步骤。
 
+## 4. Antigravity：复制技能，注册服务器
+
+这些步骤用 Antigravity CLI（`agy`）1.5.21 核对过；它在核对期间自动升级到了 1.5.24，试运行用的是 1.5.24。
+
+Antigravity 从 `agy` 启动所在的文件夹以及往上直到仓库根目录的各级 `.agents/skills/` 读取技能，也读取 `~/.agents/skills/`，所以第 3 步复制到那里的技能在 Antigravity 里同样可用；它的技能文档把 `~/.gemini/config/skills/` 列为用户技能位置。只想在某一个项目里用：
+
+```bash
+mkdir -p /absolute/path/to/project/.agents/skills
+cp -R skills/memfalsify skills/orgmemory /absolute/path/to/project/.agents/skills/
+cd /absolute/path/to/project && agy -p "/skills" --output-format json
+```
+
+最后一条命令列出技能，不调用模型（报告 0 个 token），`memfalsify` 和 `orgmemory` 会带着 `"builtin": false` 出现。请复制，不要建符号链接：指向项目外文件夹的链接会被 Antigravity 跳过。它不读取 `.claude/skills/`。
+
+只给一个项目注册服务器，就在项目根目录写 `.agents/mcp_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "memlab": {
+      "command": "/absolute/path/to/memory-lab/.venv/bin/memlab-mcp",
+      "args": ["--root", "."]
+    }
+  }
+}
+```
+
+Antigravity 1.5.24 在启动 `agy` 的那个文件夹里启动服务器，所以在项目根目录启动 `agy`，`.` 就是项目。1.5.21 自带的文档没有列出这个文件，所以这条路只在 1.5.24 上核对过。`agy mcp list` 不显示这个文件里的服务器。
+
+给所有项目注册，就写进用户配置 `~/.gemini/config/mcp_config.json`：
+
+```bash
+agy mcp add memlab -- /absolute/path/to/memory-lab/.venv/bin/memlab-mcp --root /absolute/path/to/project
+agy mcp list
+```
+
+`-e KEY=value` 这类旗标要写在名字前面，`--` 让 `--root` 传给 `memlab-mcp`。Antigravity 没有文档化的项目目录占位符，所以 `--root` 是一个绝对路径。`agy mcp remove memlab` 删除这一项。这两条命令都会按键名排序重写整个文件，需要逐字节保留原文件的话先备份。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。
+
+Antigravity 通过内置的 `call_mcp_tool` 调用这些工具，用 `list_resources` 和 `read_resource` 读取资源。它会不会提供服务器的三个提示词，没有核对。
+
+在打印模式（`agy -p`）下，Antigravity 没法在调用 MCP 前询问你，于是直接拒绝：运行以退出码 0 结束，回答为空，这次调用列在 `denied_actions` 里，stderr 上有一条提示。用 `--settings` 只为这一次运行放行这个服务器：
+
+```bash
+cd /absolute/path/to/project && agy -p 'Call the memfalsify_claims tool of the MCP server memlab with memory_file "MEMORY.md".' --output-format json --settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'
+```
+
+这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。试运行时，加上这条规则后调用返回了记忆条目，用户配置和项目文件两种注册方式都一样。交互式终端界面里的批准流程没有测试。
+
+每次带提示词的 `agy -p` 运行都消耗你自己的 Antigravity 额度，也就是 `agy` 所登录的 Google 账号每周的 Gemini 模型限额。试运行里一次这样的运行用了大约 20,000 个 token。`agy -p "/skills"` 不调用模型。
+
+Claude Code 插件在 Antigravity 里加载不了。`agy plugin validate .claude-plugin/marketplace.json` 拒绝这个插件市场，因为 Antigravity 要求插件来源是一个对象，而不是路径 `./skills`。`agy plugin validate skills/.claude-plugin/plugin.json` 找不到 Antigravity 的清单，并提示 `agy plugin install` 会转换这个插件。这种转换没有测试，而且 Antigravity 没有任何东西能填上插件里的 `${CLAUDE_PROJECT_DIR}`。请用上面的步骤。
+
+## 5. DeepSeek Harness：复制技能，用补丁加上服务器
+
+这些步骤用 DeepSeek Harness（`dsh`）0.2.1-rc.2 及其 headless 配置核对过。试运行时没有配置模型 key，所以模型端点换成了一个按固定脚本应答的本地替身。dsh 加载了技能、启动了服务器，也拿到了真实的工具结果，但 DeepSeek 模型会怎样挑选和使用这些工具，没有测试。
+
+dsh 从项目根目录（最近的含有 `.git` 的文件夹）的 `.dsh/skills/` 和 `.agents/skills/` 读取技能，还读取 `~/.dsh/skills/` 和 `~/.agents/skills/`。第 3 步复制的技能在 dsh 里同样可用。只想在某一个项目里用：
+
+```bash
+mkdir -p /absolute/path/to/project/.agents/skills
+cp -R skills/memfalsify skills/orgmemory /absolute/path/to/project/.agents/skills/
+```
+
+`.dsh/skills/` 里的副本优先于 `.agents/skills/` 里的同名副本。dsh 把技能列给模型，再通过它的 `skill` 工具加载其中一个。它既不读 `.claude/skills/`，也不读 Claude Code 的插件清单。
+
+dsh 没有注册 MCP 服务器的命令，也没有对应的项目文件。服务器是补丁文件里的一项；补丁文件是一个 YAML 列表，dsh 把它叠加在某个配置之上。把下面的内容存为 `memlab.patch.yml`：
+
+```yaml
+- insert:
+    - id: mcp-memlab
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: memlab
+        transport: stdio
+        command: /absolute/path/to/memory-lab/.venv/bin/memlab-mcp
+        args: ['--root', '/absolute/path/to/project']
+        toolCallTimeoutMs: 60000
+        failOnStartupError: true
+```
+
+先检查，再在项目里用它跑一次：
+
+```bash
+cd /absolute/path/to/project && dsh --profile headless --patch /absolute/path/to/memlab.patch.yml --dump-config | grep -c "dsh-mcp-client'"
+cd /absolute/path/to/project && DSH_TELEMETRY_DISABLED=1 dsh --profile headless --patch /absolute/path/to/memlab.patch.yml "List the claims in MEMORY.md with the memlab tools."
+```
+
+`--dump-config` 打印组合后的完整配置；`grep` 数出服务器条目，结果是 `1` 就说明补丁加上了服务器。`--patch` 写在任务前面，可以重复，而且从不保存。`--json` 把运行过程输出成事件，而不只是最终回答；`DSH_TELEMETRY_DISABLED=1` 关闭 dsh 的遥测。工具名形如 `mcp__memlab__<tool>`，例如 `mcp__memlab__memfalsify_audit`，服务器的说明会加进系统提示词。无论是默认的 `workspace-write` 预设，还是 `DSH_PERMISSION_MODE=read-only`，MCP 调用都无需批准就执行了。dsh 0.2.1-rc.2 不支持 MCP 提示词，所以没有 `audit_memory`、`review_memory_changes` 和 `explain_status`；资源通过它的 `list_mcp_resources` 和 `read_mcp_resource` 工具读取。
+
+想长期保留这个服务器，就把同一项加进 `~/.dsh/profiles/headless/cordis.patch.yml` 的列表（只影响 headless 配置；第一次 headless 运行会把这个文件建成 `[]`），或者加进 `~/.dsh/cordis.patch.yml`（影响所有配置）。在原有内容上追加，不要整个替换文件。dsh 0.2.1-rc.2 没有项目目录占位符，所以 `--root` 是一个绝对路径。
+
+dsh 启动服务器时传入它自己的环境变量，但去掉 `DSH_*` 变量，以及名字里含有 `KEY`、`PASSWORD`、`SECRET` 或 `TOKEN` 的所有变量。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。如果要加，就把验证器需要的每个 key 列在这一项的 `env:` 下。这一点来自 dsh 的源码，没有实际试过。
+
+headless 运行用 `DEEPSEEK_API_KEY` 调用 DeepSeek 的 API，key 依次取自环境变量、启动目录下的 `.env`、`~/.dsh/.env`，花的是这个 key 所属账号的 DeepSeek 额度。每个新会话还会为生成标题额外发一个小请求。没有 key 时，运行以退出码 1 结束，报 `MISSING_CREDENTIAL`。dsh 的 web 配置使用的 DeepSeek 账号登录没有试过；除非用补丁重新打开，headless 配置会忽略它。
+
 ## 来源
 
-本页的清单字段、命令和路径都对照过下列页面，以及 Claude Code 2.1.288 和 Codex 0.162.1 的 `--help` 输出：
+本页的清单字段、命令和路径都对照过下列页面，以及 Claude Code 2.1.288、Codex 0.162.1、Antigravity CLI 1.5.21 和 1.5.24、DeepSeek Harness 0.2.1-rc.2 的 `--help` 输出：
 
 - Claude Code：[Create a marketplace](https://code.claude.com/docs/en/plugin-marketplaces)、[Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference)、[Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)、[Plugin loading reference](https://code.claude.com/docs/en/plugins/loading)、[Plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference)、[Install and manage plugins](https://code.claude.com/docs/en/plugins/install)、[Skills](https://code.claude.com/docs/en/skills)、[MCP](https://code.claude.com/docs/en/mcp)
 - Codex：[Build skills](https://learn.chatgpt.com/docs/build-skills)、[Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp)、[Package your plugin](https://developers.openai.com/plugins/build/plugins)
+- Antigravity：[Rules](https://antigravity.google/docs/rules)、[Skills](https://antigravity.google/docs/skills)、[MCP](https://antigravity.google/docs/mcp)、[Headless mode](https://antigravity.google/docs/cli/headless)、[Permissions](https://antigravity.google/docs/permissions)、[Plugins](https://antigravity.google/docs/plugins)，以及 CLI 自带的文档和更新日志（`agy changelog`）
+- DeepSeek Harness 0.2.1-rc.2：[agent-instructions](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/context/agent-instructions/README.md)、[skill-filesystem](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/skill/skill-filesystem/README.md)、[mcp-client](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/mcp/mcp-client/README.md)、[MCP limits](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/mcp.md#limits)、[headless](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/bundle/headless/README.md)，以及已安装包的源码

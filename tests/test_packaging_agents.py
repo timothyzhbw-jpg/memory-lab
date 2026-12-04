@@ -222,8 +222,9 @@ def test_install_docs_agree_and_distinguish_session_install():
     """
     english = (REPO / "docs/install-agents.md").read_text(encoding="utf-8")
     chinese = (REPO / "docs/install-agents.zh-CN.md").read_text(encoding="utf-8")
-    assert _fences(english, "bash") == _fences(chinese, "bash")
-    assert _fences(english, "toml") == _fences(chinese, "toml")
+    for lang in ("bash", "toml", "json", "yaml"):
+        assert _fences(english, lang) == _fences(chinese, lang), lang
+    assert _fences(english, "json") and _fences(english, "yaml")  # the Antigravity and DeepSeek Harness entries
     assert "opens the plugin's details" in english and "it does not install by itself" in english
     assert "workspace trust dialog" in english and "ignores the marketplace entry silently" in english
     assert "do the same" not in english
