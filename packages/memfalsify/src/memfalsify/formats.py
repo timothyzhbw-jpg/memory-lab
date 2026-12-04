@@ -18,6 +18,17 @@ Checked against each agent's documentation in October 2026:
   ``globs``, ``description``; legacy ``.windsurfrules``): https://docs.devin.ai/desktop/cascade/memories
   (where https://docs.windsurf.com/windsurf/cascade/memories redirects)
 
+Checked in December 2026 against Antigravity CLI (``agy``) 1.5.21 and DeepSeek Harness (``dsh``) 0.2.1-rc.2, their
+documentation and a trial run of each:
+
+- Antigravity (``.agents/AGENTS.md`` and ``.agents/GEMINI.md``, which take no frontmatter in 1.5.21;
+  ``.agents/rules/*.md`` and legacy ``.agent/rules/*.md`` with ``trigger``, ``description``, ``globs``, or
+  ``glob`` in place of ``globs``; ``@[label](path)`` includes. It also reads ``AGENTS.md`` and ``GEMINI.md``, not
+  ``CLAUDE.md``): https://antigravity.google/docs/rules
+- DeepSeek Harness (``AGENTS.local.md``; it also reads ``AGENTS.md``, ``CLAUDE.md`` and ``CLAUDE.local.md``, and
+  interprets no ``@path`` imports):
+  https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/context/agent-instructions/README.md
+
 Every format is Markdown (or plain text) once its frontmatter is removed, so all of them are split into claims
 the same way. The frontmatter is never a claim; the fields a format documents are kept as claim metadata.
 """
@@ -52,12 +63,15 @@ COPILOT_PATH = MemoryFormat("copilot-path-instructions", "GitHub Copilot", ("app
 GEMINI_MD = MemoryFormat("gemini-md", "Gemini CLI")
 WINDSURF_RULE = MemoryFormat("windsurf-rule", "Windsurf", ("trigger", "globs", "description"))
 WINDSURFRULES = MemoryFormat("windsurfrules", "Windsurf (legacy)")
+ANTIGRAVITY_MD = MemoryFormat("antigravity-md", "Antigravity")
+ANTIGRAVITY_RULE = MemoryFormat("antigravity-rule", "Antigravity", ("trigger", "description", "globs", "glob"))
+AGENTS_LOCAL_MD = MemoryFormat("agents-local-md", "DeepSeek Harness")
 FORMATS = (CLAUDE_MD, CLAUDE_RULE, AGENTS_MD, CURSOR_RULE, CURSORRULES, COPILOT, COPILOT_PATH, GEMINI_MD,
-           WINDSURF_RULE, WINDSURFRULES, MARKDOWN)
+           WINDSURF_RULE, WINDSURFRULES, ANTIGRAVITY_MD, ANTIGRAVITY_RULE, AGENTS_LOCAL_MD, MARKDOWN)
 
 NAMES = {"CLAUDE.md": CLAUDE_MD, "CLAUDE.local.md": CLAUDE_MD, "AGENTS.md": AGENTS_MD,
-         "AGENTS.override.md": AGENTS_MD, "GEMINI.md": GEMINI_MD, ".cursorrules": CURSORRULES,
-         ".windsurfrules": WINDSURFRULES, "copilot-instructions.md": COPILOT}
+         "AGENTS.override.md": AGENTS_MD, "AGENTS.local.md": AGENTS_LOCAL_MD, "GEMINI.md": GEMINI_MD,
+         ".cursorrules": CURSORRULES, ".windsurfrules": WINDSURFRULES, "copilot-instructions.md": COPILOT}
 
 
 def _under(directories: tuple[str, ...], hidden: str, child: str) -> bool:
@@ -72,6 +86,11 @@ def detect(path: str | PurePath) -> MemoryFormat:
     if not parts:
         return MARKDOWN
     name, directories = parts[-1], parts[:-1]
+    # Antigravity's folders come first: their files are also named AGENTS.md or GEMINI.md.
+    if name in ("AGENTS.md", "GEMINI.md") and directories[-1:] == (".agents",):
+        return ANTIGRAVITY_MD
+    if name.endswith(".md") and (_under(directories, ".agents", "rules") or _under(directories, ".agent", "rules")):
+        return ANTIGRAVITY_RULE
     if name in NAMES:
         return NAMES[name]
     if name.endswith(".instructions.md"):

@@ -17,6 +17,9 @@ INSTRUCTION_DIRS = (
     ((".devin", "rules"), (), ".md", False),
     ((".github",), ("copilot-instructions.md",), None, False),
     ((".github", "instructions"), (), ".instructions.md", True),
+    ((".agents",), ("AGENTS.md", "GEMINI.md"), None, False),
+    ((".agents", "rules"), (), ".md", False),
+    ((".agent", "rules"), (), ".md", False),
 )
 
 

@@ -140,6 +140,18 @@ def test_claims_carry_rule_frontmatter(root):
 
 
 @requires_confinement
+def test_claims_read_antigravity_files_under_hidden_folders(root):
+    shutil.copytree(REPO / "tests" / "fixtures" / "formats", root / "formats")
+    server = create_server(root)
+    rule = json.loads(ok(call(server, "memfalsify_claims", memory_file="formats/.agents/rules/typescript.md")))
+    assert [(c["location"], c["metadata"]["trigger"]) for c in rule] == [("typescript.md:9", "glob")]
+    legacy = json.loads(ok(call(server, "memfalsify_claims", memory_file="formats/.agent/rules/python.md")))
+    assert [(c["location"], c["metadata"]["glob"]) for c in legacy] == [("python.md:8", "**/*.py")]
+    agents = json.loads(ok(call(server, "memfalsify_claims", memory_file="formats/.agents/AGENTS.md")))
+    assert [c["location"] for c in agents] == ["AGENTS.md:3"]
+
+
+@requires_confinement
 def test_audit_matches_the_library_and_hides_the_root(root):
     server = create_server(root)
     arguments = dict(memory_file=MEMORY, evidence_dir=EVIDENCE, reviews_file=REVIEWS, as_of="2026-10-10")

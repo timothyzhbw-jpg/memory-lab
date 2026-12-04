@@ -22,14 +22,18 @@ from .formats import detect
 from .gitstore import CONTROL, code_span, printable
 
 # Searched in every directory that is searched.
-NAMES = ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md")
+NAMES = ("AGENTS.md", "AGENTS.local.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md")
 # Agent directories searched in every directory: (path, exact names, name suffix, search subdirectories).
+# Antigravity reads its folders in the directory it starts in and each parent, so any directory can hold them.
 NESTED = (
     ((".claude",), ("CLAUDE.md", "AGENTS.md"), None, False),
     ((".claude", "rules"), (), ".md", True),
     ((".cursor", "rules"), (), ".mdc", True),
     ((".windsurf", "rules"), (), ".md", False),
     ((".devin", "rules"), (), ".md", False),
+    ((".agents",), ("AGENTS.md", "GEMINI.md"), None, False),
+    ((".agents", "rules"), (), ".md", False),
+    ((".agent", "rules"), (), ".md", False),
 )
 # Only at the top of the searched directory (the repository root).
 ROOT_NAMES = (".cursorrules", ".windsurfrules")
@@ -40,9 +44,14 @@ ROOT_NESTED = (
 
 LIMITATIONS = [
     "Only the locations each agent documents are searched; names configured elsewhere (Gemini CLI "
-    "`context.fileName`, Codex `project_doc_fallback_filenames`) are not.",
+    "`context.fileName`, Codex `project_doc_fallback_filenames`, DeepSeek Harness `instructionFileCandidates` and "
+    "`localInstructionFileCandidates`, the entries of Antigravity's `.agents/rules.json`) are not, and neither are "
+    "Antigravity's `_agents/` and `_agent/` folders.",
     "Files outside the directory, such as `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md` or Windsurf's global "
-    "rules, are not searched.",
+    "rules, are not searched. Neither are Antigravity's `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md`, "
+    "`~/.gemini/config/GEMINI.md`, `~/.gemini/config/rules/*.md` and plugin rules in "
+    "`~/.gemini/config/plugins/*/rules/`, or DeepSeek Harness's `~/.dsh/AGENTS.md` and `~/.agents/AGENTS.md` "
+    "(`$DSH_HOME` and `$DSH_AGENTS_HOME`).",
     "Other hidden directories, `node_modules/`, `__pycache__/` and `venv/` are not searched, and nested git "
     "repositories (submodules, worktrees) are listed as skipped.",
     "Discovery reads the directory, not git's index: untracked and ignored files are listed too.",

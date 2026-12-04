@@ -335,10 +335,11 @@ def test_action_memory_auto_audits_every_discovered_file(tmp_path, monkeypatch, 
     assert action.main(env) == code
     out = capsys.readouterr().out
     report = Path(outputs(env)["report"]).read_text(encoding="utf-8")
-    assert audited(report) == [".claude/rules/api.md", ".cursor/rules/api.mdc", ".cursor/rules/frontend/components.mdc",
+    assert audited(report) == [".agent/rules/python.md", ".agents/AGENTS.md", ".agents/rules/typescript.md",
+                               ".claude/rules/api.md", ".cursor/rules/api.mdc", ".cursor/rules/frontend/components.mdc",
                                ".cursorrules", ".devin/rules/deploy.md", ".github/copilot-instructions.md",
                                ".github/instructions/python.instructions.md", ".windsurf/rules/testing.md",
-                               ".windsurfrules", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+                               ".windsurfrules", "AGENTS.local.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
     assert "MemFalsify: found .cursor/rules/api.mdc (Cursor)" in out and "packages/web" not in out + report
     # docs/api.md says 60 requests per minute; AGENTS.md and the Cursor rule say 100. The Copilot instructions
     # say PostgreSQL 16 and CLAUDE.md, evidence for the others, says 15. CLAUDE.md is not flagged in turn:

@@ -16,6 +16,9 @@ needs_symlinks = pytest.mark.skipif(os.name == "nt", reason="symlinks need extra
 
 
 FIXTURE_FILES = [
+    (".agent/rules/python.md", "antigravity-rule"),
+    (".agents/AGENTS.md", "antigravity-md"),
+    (".agents/rules/typescript.md", "antigravity-rule"),
     (".claude/rules/api.md", "claude-rule"),
     (".cursor/rules/api.mdc", "cursor-rule"),
     (".cursor/rules/frontend/components.mdc", "cursor-rule"),
@@ -25,6 +28,7 @@ FIXTURE_FILES = [
     (".github/instructions/python.instructions.md", "copilot-path-instructions"),
     (".windsurf/rules/testing.md", "windsurf-rule"),
     (".windsurfrules", "windsurfrules"),
+    ("AGENTS.local.md", "agents-local-md"),
     ("AGENTS.md", "agents-md"),
     ("CLAUDE.md", "claude-md"),
     ("GEMINI.md", "gemini-md"),
@@ -39,7 +43,8 @@ def test_discover_finds_every_fixture_format():
     assert found.distinct == [path for path, _ in FIXTURE_FILES] and found.skipped == []
     assert {f.agent for f in found.files} == {"Claude Code", "Cursor", "Cursor (legacy)", "Windsurf",
                                               "Windsurf (legacy)", "GitHub Copilot", "Gemini CLI",
-                                              "Codex and other AGENTS.md readers"}
+                                              "Codex and other AGENTS.md readers", "Antigravity",
+                                              "DeepSeek Harness"}
 
 
 def test_discover_excludes_like_evidence_exclusions():
@@ -51,18 +56,27 @@ def test_discover_excludes_like_evidence_exclusions():
 def test_discover_searches_only_documented_places(tmp_path):
     for name in ["CLAUDE.md", "sub/CLAUDE.local.md", "sub/.claude/CLAUDE.md", "sub/.claude/AGENTS.md",
                  "sub/AGENTS.override.md", "sub/.windsurf/rules/a.md", "sub/.devin/rules/b.md",
-                 "sub/.claude/rules/deep/c.md",
+                 "sub/.claude/rules/deep/c.md", "sub/AGENTS.local.md", "sub/.agents/AGENTS.md",
+                 "sub/.agents/GEMINI.md", "sub/.agents/rules/g.md", "sub/.agent/rules/h.md",
                  # Not instruction files, or not searched there:
                  "MEMORY.md", "notes.md", "sub/.cursorrules", "sub/.github/copilot-instructions.md",
                  "sub/.windsurf/rules/deep/d.md", "sub/.cursor/rules/e.md", ".github/instructions/f.md",
                  ".hidden/CLAUDE.md", "node_modules/pkg/AGENTS.md", "venv/AGENTS.md", "__pycache__/AGENTS.md",
-                 ".claude/worktrees/w/CLAUDE.md", "vendor/lib/.git/HEAD", "vendor/lib/AGENTS.md"]:
+                 ".claude/worktrees/w/CLAUDE.md", "vendor/lib/.git/HEAD", "vendor/lib/AGENTS.md",
+                 "sub/.agents/rules/deep/i.md", "sub/.agents/skills/s/SKILL.md", "sub/.agents/notes.md",
+                 "sub/.agents/mcp_config.json", "sub/.agent/AGENTS.md", "_agents/rules/j.md"]:
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_bytes(b"- The cache uses Redis.\n")
     found = discover(tmp_path)
-    assert found.distinct == ["CLAUDE.md", "sub/.claude/AGENTS.md", "sub/.claude/CLAUDE.md",
+    assert found.distinct == ["CLAUDE.md", "sub/.agent/rules/h.md", "sub/.agents/AGENTS.md", "sub/.agents/GEMINI.md",
+                              "sub/.agents/rules/g.md", "sub/.claude/AGENTS.md", "sub/.claude/CLAUDE.md",
                               "sub/.claude/rules/deep/c.md", "sub/.devin/rules/b.md", "sub/.windsurf/rules/a.md",
-                              "sub/AGENTS.override.md", "sub/CLAUDE.local.md"]
+                              "sub/AGENTS.local.md", "sub/AGENTS.override.md", "sub/CLAUDE.local.md"]
+    assert {f.path: f.format for f in found.files if "agent" in f.path.lower()} == {
+        "sub/.agent/rules/h.md": "antigravity-rule", "sub/.agents/AGENTS.md": "antigravity-md",
+        "sub/.agents/GEMINI.md": "antigravity-md", "sub/.agents/rules/g.md": "antigravity-rule",
+        "sub/.claude/AGENTS.md": "agents-md", "sub/AGENTS.local.md": "agents-local-md",
+        "sub/AGENTS.override.md": "agents-md"}
     assert [(s.path, s.reason) for s in found.skipped] == [
         ("vendor/lib", "nested git repository (submodule or worktree) not searched")]
 
@@ -157,7 +171,7 @@ def test_discover_cli(tmp_path):
     assert result.exit_code == 0
     assert result.output.startswith("# MemFalsify instruction files\n")
     assert "| `.cursor/rules/api.mdc` | Cursor | `cursor-rule` |" in result.output
-    assert "14 instruction file(s)." in result.output
+    assert "18 instruction file(s)." in result.output
     result = runner.invoke(app, ["discover", str(FIXTURE), "--format", "json", "--exclude", "packages/**"])
     data = json.loads(result.output)
     assert data["mode"] == "read_only" and data["excluded"] == ["packages/**"]

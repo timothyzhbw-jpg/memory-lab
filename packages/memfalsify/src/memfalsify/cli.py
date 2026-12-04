@@ -588,7 +588,8 @@ def discover_command(
              "repeatable"),
     fmt: Format = FORMAT,
 ) -> None:
-    """List every supported agent's instruction files (Claude Code, Codex, Cursor, Copilot, Gemini, Windsurf).
+    """List every supported agent's instruction files (Claude Code, Codex, Cursor, Copilot, Gemini, Windsurf,
+    Antigravity, DeepSeek Harness).
 
     Reads directory listings only, never file contents."""
     try:

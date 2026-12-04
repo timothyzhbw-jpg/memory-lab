@@ -1,5 +1,6 @@
 """Agent instruction formats: detection, frontmatter metadata, @-imports, and claims/audit/diff/history on
-Cursor, Copilot, Gemini CLI, Windsurf and Claude Code files (fixtures in tests/fixtures/formats)."""
+Cursor, Copilot, Gemini CLI, Windsurf, Claude Code, Antigravity and DeepSeek Harness files (fixtures in
+tests/fixtures/formats)."""
 import json
 import shutil
 from datetime import date
@@ -36,9 +37,17 @@ def formats(tmp_path):
     (".github/instructions/py.instructions.md", "copilot-path-instructions"),
     (".windsurf/rules/t.md", "windsurf-rule"), (".devin/rules/t.md", "windsurf-rule"),
     (".windsurfrules", "windsurfrules"),
+    (".agents/AGENTS.md", "antigravity-md"), ("pkg/.agents/GEMINI.md", "antigravity-md"),
+    (".agents/rules/ts.md", "antigravity-rule"), ("pkg/.agent/rules/py.md", "antigravity-rule"),
+    (".agents/rules/AGENTS.md", "antigravity-rule"),  # a rule file, whatever its name
+    ("AGENTS.local.md", "agents-local-md"), ("pkg/AGENTS.local.md", "agents-local-md"),
     # Plain Markdown: memory files, look-alikes and a .md file Cursor ignores in .cursor/rules.
     ("MEMORY.md", "markdown"), ("docs/rules/x.md", "markdown"), ("claude.md", "markdown"),
     (".cursor/rules/x.md", "markdown"), (".claude/x.md", "markdown"), ("rules/.windsurf/x.md", "markdown"),
+    (".agents/x.md", "markdown"), ("rules/.agents/x.md", "markdown"), (".agents/skills/s/SKILL.md", "markdown"),
+    ("_agents/rules/x.md", "markdown"), (".agents/rules/x.txt", "markdown"), ("agents.local.md", "markdown"),
+    # Under another folder of .agents/, AGENTS.md is a plain AGENTS.md.
+    (".agents/sub/AGENTS.md", "agents-md"),
 ])
 def test_detect(path, name):
     assert detect(path).name == name
@@ -119,6 +128,13 @@ CURSOR_API = {"description": "Rate limits and validation for the fixture API", "
      [("api.md:9", "Fixture API handlers return errors as objects with code and message fields.")],
      {"paths": ["src/api/**/*.ts", "lib/**/*.{ts,tsx}"]}),
     ("packages/web/AGENTS.md", [("AGENTS.md:3", "The fixture web package builds with Vite.")], {}),
+    (".agents/AGENTS.md", [("AGENTS.md:3", "Fixture screenshots are stored as PNG files.")], {}),
+    (".agents/rules/typescript.md", [("typescript.md:9", "Fixture TypeScript modules use named exports.")],
+     {"trigger": "glob", "description": "TypeScript conventions for the fixture", "globs": "*.ts,*.tsx"}),
+    (".agent/rules/python.md",
+     [("python.md:8", "Fixture Python scripts read settings from environment variables.")],
+     {"trigger": "glob", "glob": "**/*.py"}),
+    ("AGENTS.local.md", [("AGENTS.local.md:3", "Fixture local runs write their logs to the tmp folder.")], {}),
 ])
 def test_each_format_is_split_into_located_claims(relative, expected, metadata):
     claims, files = parse_memory(FIXTURE / relative, follow_links=False)

@@ -1,7 +1,7 @@
 """Split a memory or agent instruction file (and the local .md files it links to) into auditable claims.
 
-MEMORY.md, CLAUDE.md, AGENTS.md, GEMINI.md and the Cursor, Copilot and Windsurf rule files are all Markdown
-once their frontmatter is removed (see ``formats``); the fields a format documents become claim metadata.
+MEMORY.md, CLAUDE.md, AGENTS.md, GEMINI.md and the Cursor, Copilot, Windsurf and Antigravity rule files are all
+Markdown once their frontmatter is removed (see ``formats``); the fields a format documents become claim metadata.
 """
 from __future__ import annotations
 
