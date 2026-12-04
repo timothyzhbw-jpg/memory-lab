@@ -149,7 +149,7 @@ cd /absolute/path/to/project && agy -p 'Call the memfalsify_claims tool of the M
 
 每次带提示词的 `agy -p` 运行都消耗你自己的 Antigravity 额度，也就是 `agy` 所登录的 Google 账号每周的 Gemini 模型限额。试运行里一次这样的运行用了大约 20,000 个 token。`agy -p "/skills"` 不调用模型。
 
-Claude Code 插件在 Antigravity 里加载不了。`agy plugin validate .claude-plugin/marketplace.json` 拒绝这个插件市场，因为 Antigravity 要求插件来源是一个对象，而不是路径 `./skills`。`agy plugin validate skills/.claude-plugin/plugin.json` 找不到 Antigravity 的清单，并提示 `agy plugin install` 会转换这个插件。这种转换没有测试，而且 Antigravity 没有任何东西能填上插件里的 `${CLAUDE_PROJECT_DIR}`。请用上面的步骤。
+Claude Code 插件在 Antigravity 里加载不了。`agy plugin validate .claude-plugin/marketplace.json` 拒绝这个插件市场，因为 Antigravity 要求插件来源是一个对象，这里写的却是路径 `./skills`。`agy plugin validate skills/.claude-plugin/plugin.json` 找不到 Antigravity 的清单，并提示 `agy plugin install` 会转换这个插件。这种转换没有测试，而且 Antigravity 没有任何东西能填上插件里的 `${CLAUDE_PROJECT_DIR}`。请用上面的步骤。
 
 ## 5. DeepSeek Harness：复制技能，用补丁加上服务器
 
@@ -162,7 +162,7 @@ mkdir -p /absolute/path/to/project/.agents/skills
 cp -R skills/memfalsify skills/orgmemory /absolute/path/to/project/.agents/skills/
 ```
 
-`.dsh/skills/` 里的副本优先于 `.agents/skills/` 里的同名副本。dsh 把技能列给模型，再通过它的 `skill` 工具加载其中一个。它既不读 `.claude/skills/`，也不读 Claude Code 的插件清单。
+`.dsh/skills/` 里的副本优先于 `.agents/skills/` 里的同名副本。dsh 把技能列给模型，再通过它的 `skill` 工具加载其中一个。它会跳过 `.claude/skills/`。dsh 的插件是 npm 包，所以请用上面的副本和下面的补丁来代替 Claude Code 插件。
 
 dsh 没有注册 MCP 服务器的命令，也没有对应的项目文件。服务器是补丁文件里的一项；补丁文件是一个 YAML 列表，dsh 把它叠加在某个配置之上。把下面的内容存为 `memlab.patch.yml`：
 

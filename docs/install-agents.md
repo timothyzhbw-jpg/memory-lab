@@ -162,7 +162,7 @@ mkdir -p /absolute/path/to/project/.agents/skills
 cp -R skills/memfalsify skills/orgmemory /absolute/path/to/project/.agents/skills/
 ```
 
-A copy in `.dsh/skills/` wins over one with the same name in `.agents/skills/`. dsh lists the skills to the model and loads one through its `skill` tool. It reads neither `.claude/skills/` nor the Claude Code plugin manifests.
+A copy in `.dsh/skills/` wins over one with the same name in `.agents/skills/`. dsh lists the skills to the model and loads one through its `skill` tool. It skips `.claude/skills/`. dsh plugins are npm packages, so use the copies above and the patch below in place of the Claude Code plugin.
 
 dsh has no command and no project file for MCP servers. A server is an entry in a patch file, a YAML list that dsh applies over a profile. Save this as `memlab.patch.yml`:
 
