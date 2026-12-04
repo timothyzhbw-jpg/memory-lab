@@ -24,7 +24,7 @@ It contains two independent tools that share one evidence core. MemFalsify asks 
 | | **MemFalsify** | **Verified Organizational Memory** (`orgmemory`) |
 |---|---|---|
 | Question | *Is this memory backed by evidence?* | *Is this the current, authorized state?* |
-| Input | `MEMORY.md` or an agent's instruction files (`CLAUDE.md`, `AGENTS.md`, Cursor, Copilot, Gemini, Windsurf) + a directory of evidence files | Event log + role policy + evidence manifest |
+| Input | `MEMORY.md` or an agent's instruction files (`CLAUDE.md`, `AGENTS.md`, Cursor, Copilot, Gemini, Windsurf, Antigravity, DeepSeek Harness) + a directory of evidence files | Event log + role policy + evidence manifest |
 | Output | Audit report: cited quotes, issues, proposed actions | Current state per subject, decision provenance, audit trail, decision-process audit, ADR export |
 | Writes | Nothing in your memory or evidence: only the report you ask for, the demo `init` writes, and the files `evidence from-git` writes to `--output` | Nothing on replay or audit; `append` and the GitHub and Jira importers only append; `export` only creates new files outside the dataset |
 
@@ -117,7 +117,7 @@ Other commands and options: `memfalsify claims MEMORY.md` lists claim IDs; `memf
 
 #### Instruction files of other agents
 
-Every command also takes the instruction files of other coding agents. Each format was checked against the agent's documentation (October 2026; the sources are listed in [`formats.py`](packages/memfalsify/src/memfalsify/formats.py)):
+Every command also takes the instruction files of other coding agents. Each format was checked against the agent's documentation (October 2026, and December 2026 for Antigravity and DeepSeek Harness; the sources are listed in [`formats.py`](packages/memfalsify/src/memfalsify/formats.py)):
 
 | Agent | Files | Frontmatter fields kept |
 |---|---|---|
@@ -127,6 +127,8 @@ Every command also takes the instruction files of other coding agents. Each form
 | GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md` | `applyTo`, `excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf (now Devin Desktop) | `.windsurf/rules/*.md`, `.devin/rules/*.md`; legacy `.windsurfrules` | `trigger`, `globs`, `description` |
+| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md`, `.agents/rules/*.md`; legacy `.agent/rules/*.md` (it also reads `AGENTS.md` and `GEMINI.md`) | `trigger`, `description`, `globs`, `glob` |
+| DeepSeek Harness | `AGENTS.local.md` (it also reads `AGENTS.md`, `CLAUDE.md` and `CLAUDE.local.md`) | |
 
 ```bash
 memfalsify discover                                  # list them: a table, or --format json; --exclude 'tests/fixtures/**'
@@ -135,9 +137,9 @@ memfalsify audit .cursor/rules/api.mdc --evidence .  # claims, diff and history 
 
 - Frontmatter is never a claim. The fields in the table are attached to each claim of the file, as `metadata` in JSON and a `Frontmatter:` line in reports, so a finding shows where the instruction applies. Frontmatter is read as written, with a small YAML subset (`globs: **/*.ts` is kept although strict YAML rejects it); other fields are ignored.
 - `diff` lists unchanged claims whose frontmatter changed under "Frontmatter changed" (they are not audited), and `history` counts that as the latest change of each claim of the file.
-- `@file.md` imports (Claude Code, Gemini CLI) are followed like local Markdown links: one level deep and inside the file's directory. A line that imports is not a claim.
+- `@file.md` imports (Claude Code, Gemini CLI) and Antigravity's `@[label](file.md)` includes are followed like local Markdown links: one level deep and inside the file's directory. A line that imports is not a claim.
 - Locations are `path:line`, relative to the audited file's directory, with lines counted from the top of the file, frontmatter included.
-- `discover` reads file names only. It finds `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and the rule directories in any directory, and `.cursorrules`, `.windsurfrules` and `.github/` at the top only. It does not search other hidden directories, `node_modules/`, `__pycache__/` or `venv/`, lists nested git repositories as skipped, follows a symlink only to a regular file inside the directory, and lists a file reachable under two names once (`same_as`), or both names when the filesystem reports no file index. An unreadable directory exits 2. Files outside the repository (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, Windsurf's global rules) and names configured in an agent's settings are not searched.
+- `discover` reads file names only. It finds `AGENTS.md`, `AGENTS.local.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/` and the rule directories in any directory, and `.cursorrules`, `.windsurfrules` and `.github/` at the top only. It does not search other hidden directories, `node_modules/`, `__pycache__/` or `venv/`, lists nested git repositories as skipped, follows a symlink only to a regular file inside the directory, and lists a file reachable under two names once (`same_as`), or both names when the filesystem reports no file index. An unreadable directory exits 2. Files outside the repository (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, Windsurf's global rules, Antigravity's `~/.gemini/config/`, DeepSeek Harness's `~/.dsh/AGENTS.md` and `~/.agents/AGENTS.md`) and names configured in an agent's settings are not searched.
 
 Malformed memory, reviews, or evidence exits 2 with one line on stderr. A leading byte-order mark is ignored, and CR, CRLF, and LF are all line breaks. Stdout has control and bidi characters removed; `--output` keeps the report's exact quotes.
 
@@ -556,7 +558,9 @@ cp -R skills/memfalsify skills/orgmemory ~/.agents/skills/
 codex mcp add memlab -- /absolute/path/to/memory-lab/.venv/bin/memlab-mcp --root /absolute/path/to/project
 ```
 
-Checks, updates, the `config.toml` form, Windows and other details: [docs/install-agents.md](docs/install-agents.md).
+Antigravity and DeepSeek Harness also read the copies in `~/.agents/skills/`, or in a project's `.agents/skills/`. For Antigravity, register the server with `agy mcp add` or a project's `.agents/mcp_config.json`. For DeepSeek Harness, the server is an entry in a patch file passed with `--patch`. Neither agent loads the Claude Code plugin.
+
+Checks, updates, the `config.toml` form, the Antigravity and DeepSeek Harness steps, Windows and other details: [docs/install-agents.md](docs/install-agents.md).
 
 ## MCP server
 
