@@ -19,6 +19,19 @@ Release 0.5 contains:
 
 ### Added
 
+- memfalsify: the instruction files of Antigravity and DeepSeek Harness, checked in December 2026 against Antigravity
+  CLI 1.5.21 and DeepSeek Harness 0.2.1-rc.2. `discover`, a plain `memfalsify audit`, the Action's `memory: auto` and
+  every other command take `.agents/AGENTS.md` and `.agents/GEMINI.md` (format `antigravity-md`), `.agents/rules/*.md`
+  and legacy `.agent/rules/*.md` (format `antigravity-rule`, keeping `trigger`, `description`, `globs` and `glob`), and
+  `AGENTS.local.md` (format `agents-local-md`), in any directory. A repository holding such files gets them listed and
+  audited. The user-global files of both agents are named in the discovery limitations and not searched.
+- memlab-core: `.agents/AGENTS.md`, `.agents/GEMINI.md`, `.agents/rules/*.md` and `.agent/rules/*.md` count as
+  instruction files, so memlab-mcp, memlab-ui and the Action read them. Like every file under a hidden directory, they
+  are never evidence. Release memlab-core with memfalsify: an older memlab-core refuses the files the new discovery
+  lists.
+- `docs/install-agents.md`, `docs/mcp.md` and their Chinese twins: installing the skills and the `memlab` server into
+  Antigravity and DeepSeek Harness. Only steps a trial verified, with the versions tested, what was not tested (no
+  DeepSeek model was called), and what a run costs: the user's own Antigravity quota or DeepSeek credits.
 - memfalsify: review relation `unrelated` dismisses a false flag: a person read this passage and it does not bear on the
   claim. Same fields and same exact-quote check as the other relations. The passage stops being a candidate for that
   claim (a model is not asked about it, and the next passage takes its place), and the status comes from what remains.
@@ -183,6 +196,8 @@ Release 0.5 contains:
 
 ### Fixed
 
+- memfalsify: Antigravity's `@[label](file.md)` include named a second, broken target (`[label](file.md`). It is now one
+  local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is.
 - memfalsify: several inputs took time, and one took memory, in proportion to the square of their length, in a memory
   file or in evidence: one key bound many times, `key:` followed by a long run of spaces, many negation words in one
   passage, a line of spaces holding a pipe, many short sentences in emphasis in one block, and long runs of `__`, `**`,
