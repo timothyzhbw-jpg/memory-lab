@@ -149,6 +149,9 @@ def test_imports_are_followed_like_links():
     ("Not in code: `@x.md`, nor ``@y.md``.", []),
     ("@README for the overview.", []),  # only .md files are followed
     ("@https://example.com/x.md", []),
+    # Antigravity's include is a link with an @ before it: one target, and the line points at claims.
+    ("@[style](docs/style.md)", ["docs/style.md"]),
+    ("- @[The style guide](docs/style.md): how code is formatted. Tabs are banned in Go files.", ["docs/style.md"]),
 ])
 def test_import_syntax(line, targets):
     claims, links = parse_text(line + "\n", "CLAUDE.md")

@@ -29,7 +29,8 @@ WIKILINK = re.compile(r"\[\[([^\]]{1,1000})\]\]")
 EMPHASIS = re.compile(r"\*\*|__|`")
 CODE_SPAN = re.compile(r"`+[^`]*`+")
 # An ``@path.md`` import (Claude Code, Gemini CLI): at the start of a line or after whitespace, outside code spans.
-IMPORT = re.compile(r"(?<!\S)@([^\s`]+?\.md)(?=$|[\s,;:!?)\]]|\.(?:\s|$))")
+# Antigravity's ``@[label](path.md)`` include is not one: it is a link with an ``@`` before it, and LINK finds it.
+IMPORT = re.compile(r"(?<!\S)@(?!\[)([^\s`]+?\.md)(?=$|[\s,;:!?)\]]|\.(?:\s|$))")
 
 
 class Claim(BaseModel):
@@ -92,7 +93,7 @@ def _is_index_entry(raw: str) -> bool:
     if opening is None:
         return False
     rest = raw[opening.end():]
-    link = LINK.match(rest) or IMPORT.match(rest)
+    link = LINK.match(rest[1:] if rest.startswith("@[") else rest) or IMPORT.match(rest)
     return link is not None and bool(_local_md_targets(link.group()))
 
 
