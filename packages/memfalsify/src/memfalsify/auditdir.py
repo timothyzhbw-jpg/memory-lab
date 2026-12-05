@@ -38,10 +38,19 @@ def select_memories(directory: Path, exclude: Iterable[str] = ()) -> tuple[list[
     """(POSIX paths relative to ``directory`` in path order, what the search passed over).
 
     Every file ``discover`` lists, once each, plus ``MEMORY.md`` at the top of ``directory``. ``exclude`` globs,
-    relative to ``directory``, leave files out."""
+    relative to ``directory``, leave files out. A listed file is passed over when the policy memlab-mcp and memlab-ui
+    apply refuses it against ``directory``: ``parse_memory`` confines a file only to its own folder, so
+    ``.agents/AGENTS.md`` linked to ``.agents/mcp_config.json`` would otherwise be read as instructions."""
     found = discover(directory, exclude=exclude)
-    chosen, passed_over = list(found.distinct), list(found.skipped)
     root = Path(directory).resolve()
+    chosen, passed_over = [], list(found.skipped)
+    for name in found.distinct:
+        try:
+            input_path(root, root / name, instructions=True)
+        except InputPathError as exc:
+            passed_over.append(Skipped(path=name, reason=f"{exc}"))
+        else:
+            chosen.append(name)
     # The exact name, even on a case-insensitive filesystem, as discovery does.
     if MEMORY_NAME in os.listdir(root) and not _matches(MEMORY_NAME, found.excluded):
         try:

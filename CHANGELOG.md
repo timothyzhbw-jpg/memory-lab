@@ -204,6 +204,13 @@ Release 0.5 contains:
 
 - memfalsify: Antigravity's `@[label](file.md)` include named a second, broken target (`[label](file.md`). It is now one
   local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is.
+- memfalsify: a plain `memfalsify audit` (no MEMORY argument) read an agent file linked to another file in its folder
+  that is no instruction file, and printed that file's lines as claims: `.claude/CLAUDE.md` linked to
+  `.claude/settings.local.json`, or `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, which can hold `env`
+  values. Parsing confines a file only to its own folder. The directory audit now also checks each discovered file
+  against the directory, as memlab-mcp, memlab-ui and the Action's `memory: auto` already did, and lists a file it
+  refuses under "Not searched for memory files" (`not_searched` in JSON) as `hidden component in resolved path`. Files
+  that are not links are audited as before. A file named on the command line is still confined to its own folder only.
 - memfalsify: a rule file in `.claude/rules/`, `.windsurf/rules/` or `.devin/rules/` named `AGENTS.md`, `CLAUDE.md`,
   `GEMINI.md` or `*.instructions.md` took the format of its name and lost the frontmatter fields of its folder
   (`paths`, or `trigger`, `globs` and `description`). The folder now decides, as it does for `.agents/rules/`.

@@ -28,6 +28,7 @@ from memfalsify.audit import ATTENTION, MODEL_NOTE
 from memfalsify.auditdir import select_memories
 from memfalsify.cli import app
 from memfalsify.corpus import MAX_BYTES, is_report, scan
+from memfalsify.discover import discover
 from memfalsify.gitevidence import date_argument, file_names, parse_log, render
 from memfalsify.htmlreport import set_to_html
 from memfalsify.report import set_to_markdown
@@ -149,6 +150,38 @@ def test_a_memory_link_leading_outside_is_passed_over_and_said(agent_tree, make_
     assert result.exit_code == 0 and "A secret outside" not in result.output
     assert "1 place(s) not searched" in result.stderr
     assert "## Not searched for memory files" in result.stdout
+
+
+AGENT_CONFIG = '{"mcpServers": {"memlab": {"command": "memlab-mcp", "env": {"EXAMPLE_API_KEY": "FAKE-NOT-A-SECRET"}}}}\n'
+
+
+@pytest.mark.parametrize("link, target", [(".agents/AGENTS.md", "mcp_config.json"),
+                                          (".claude/CLAUDE.md", "settings.local.json")])
+def test_an_agent_file_linked_to_a_config_beside_it_is_passed_over(agent_tree, make_symlink, link, target):
+    """Parsing confines a file only to its own folder, where the config is a plain file. The directory refuses
+    the target as memlab-mcp and memlab-ui do: it is no instruction file and sits in a hidden folder."""
+    config = (Path(link).parent / target).as_posix()
+    write(agent_tree, {config: AGENT_CONFIG})
+    make_symlink(agent_tree / link, target)
+    names, passed_over = select_memories(Path("."))
+    assert names == AGENT_FILES
+    assert [(s.path, s.reason) for s in passed_over] == [(link, "hidden component in resolved path")]
+    for fmt in ("markdown", "json", "html"):
+        result = audit_here("--format", fmt)
+        assert result.exit_code == 0, result.output
+        assert "FAKE-NOT-A-SECRET" not in result.output and "EXAMPLE_API_KEY" not in result.output
+        assert "1 place(s) not searched" in result.stderr
+    result = audit_here("--output", link)
+    assert result.exit_code == 2 and "refusing to overwrite" in result.stderr
+    assert (agent_tree / config).read_bytes() == AGENT_CONFIG.encode("utf-8")
+
+
+def test_selection_takes_every_file_discovery_lists_when_none_is_linked():
+    """The check against the directory passes over linked files only: every format's own file is audited."""
+    formats = Path(__file__).parent / "fixtures" / "formats"
+    found = discover(formats)
+    assert select_memories(formats) == (found.distinct, found.skipped)
+    assert ".agents/AGENTS.md" in found.distinct and ".cursor/rules/frontend/components.mdc" in found.distinct
 
 
 def test_the_note_says_which_files_on_one_line(agent_tree):

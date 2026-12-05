@@ -362,6 +362,26 @@ def test_action_memory_auto_audits_a_linked_file_once(tmp_path, monkeypatch, run
     assert "MemFalsify: found CLAUDE.md (Claude Code, same file as AGENTS.md)" in capsys.readouterr().out
 
 
+@needs_symlinks
+def test_action_memory_auto_never_reads_the_config_behind_a_linked_agents_md(tmp_path, monkeypatch, runner_env,
+                                                                            capsys):
+    """.agents/mcp_config.json can hold env values; .agents/AGENTS.md linked to it is skipped, not audited."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "AGENTS.md").write_bytes(b"- The database runs PostgreSQL 15.\n")
+    (tmp_path / ".agents").mkdir()
+    (tmp_path / ".agents" / "mcp_config.json").write_bytes(
+        b'{"mcpServers": {"memlab": {"env": {"EXAMPLE_API_KEY": "FAKE-NOT-A-SECRET"}}}}\n')
+    (tmp_path / ".agents" / "AGENTS.md").symlink_to("mcp_config.json")
+    assert action.main({**runner_env, "MEMFALSIFY_MEMORY": "auto"}) == 0
+    out = capsys.readouterr()
+    assert audited(Path(outputs(runner_env)["report"]).read_text(encoding="utf-8")) == ["AGENTS.md"]
+    assert ("::warning title=MemFalsify::.agents/AGENTS.md: hidden component in resolved path; skipping memory file"
+            in out.out)
+    written = [path.read_text(encoding="utf-8") for path in Path(runner_env["RUNNER_TEMP"]).rglob("*") if path.is_file()]
+    for text in (out.out, out.err, *written):
+        assert "FAKE-NOT-A-SECRET" not in text and "EXAMPLE_API_KEY" not in text
+
+
 def test_action_memory_auto_without_instruction_files_notices_and_succeeds(tmp_path, monkeypatch, runner_env,
                                                                            capsys):
     monkeypatch.chdir(tmp_path)
