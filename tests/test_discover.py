@@ -118,6 +118,23 @@ def test_a_symlinked_agent_folder_is_skipped_once(tmp_path):
         (".claude", "symlinked directory not followed"), (".agents", "symlinked directory not followed")]
 
 
+def test_many_skipped_places_are_never_compared_with_each_other(tmp_path, monkeypatch):
+    """Counts work, not time: comparing each skip with every earlier one made 3,000 nested repositories take
+    about two seconds."""
+    for n in range(300):
+        (tmp_path / f"r{n:03d}" / ".git").mkdir(parents=True)
+    compared = []
+    original = Skipped.__eq__
+
+    def counting(self, other):
+        compared.append(other)
+        return original(self, other)
+    monkeypatch.setattr(Skipped, "__eq__", counting)
+    skipped = discover(tmp_path).skipped
+    assert [s.path for s in skipped] == [f"r{n:03d}" for n in range(300)]
+    assert compared == []
+
+
 @pytest.mark.skipif(os.name == "nt", reason="Windows file names cannot hold control characters")
 def test_discover_skips_names_with_control_characters(tmp_path):
     (tmp_path / "a\x1bb").mkdir()

@@ -94,14 +94,16 @@ def discover(directory: Path, exclude: Iterable[str] = ()) -> Discovery:
     patterns = [p.strip().removeprefix("./") for p in exclude if p.strip()]
     found: dict[str, Path] = {}
     skipped: list[Skipped] = []
+    seen: set[tuple[str, str]] = set()  # (path, reason) of every entry in skipped
 
     def fail(error: OSError) -> None:
         raise error  # an unreadable directory may hold instruction files: fail closed
 
     def skip(relative: PurePosixPath, reason: str) -> None:
-        entry = Skipped(path=printable(relative.as_posix()), reason=reason)
-        if entry not in skipped:  # .claude/ and .agents/ are each reached by two NESTED entries
-            skipped.append(entry)
+        key = (printable(relative.as_posix()), reason)
+        if key not in seen:  # .claude/ and .agents/ are each reached by two NESTED entries
+            seen.add(key)
+            skipped.append(Skipped(path=key[0], reason=reason))
 
     def prune(here: Path, relative: PurePosixPath, dirnames: list[str]) -> None:
         kept = []
