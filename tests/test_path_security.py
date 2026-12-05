@@ -13,10 +13,12 @@ from memfalsify.audit import audit
 from memfalsify.memory import parse_memory
 from memfalsify.report import to_markdown
 from memfalsify.corpus import scan
+from memfalsify.discover import discover
 from memfalsify.history import memory_diff
 from memcore import append_jsonl
 from memcore.paths import InputPathError, input_path
 from conftest import requires_confinement, write_text_exact
+from memlab_ui.workspace import Workspace
 from orgmemory.github_apply import lock
 
 
@@ -360,6 +362,20 @@ def test_only_documented_instruction_files_pass_the_hidden_policy(tmp_path, rela
     assert accepted is allowed
     with pytest.raises(InputPathError):  # evidence inputs never pass instructions=True
         input_path(tmp_path, target)
+
+
+def test_every_discovered_instruction_file_passes_the_hidden_policy(tmp_path):
+    """memlab-mcp reads, and memlab-ui counts the statements of, the files ``discover`` lists, through
+    ``input_path(..., instructions=True)``. Discovery's tables and memcore's INSTRUCTION_DIRS must not drift apart."""
+    fixture = ROOT / "tests" / "fixtures" / "formats"
+    found = discover(fixture).distinct
+    assert {".agents/AGENTS.md", ".agents/rules/typescript.md", ".agent/rules/python.md",
+            "AGENTS.local.md"} <= set(found)
+    for relative in found:
+        input_path(fixture, fixture / relative, instructions=True)
+    workspace = Workspace(shutil.copytree(fixture, tmp_path / "formats"))
+    assert workspace.statements(".agents/rules/typescript.md") == 1
+    assert workspace.statements(".agents/AGENTS.md") == 1
 
 
 @requires_git

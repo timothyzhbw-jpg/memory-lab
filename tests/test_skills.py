@@ -208,3 +208,12 @@ def test_skill_frontmatter_and_mentions_match_cli_help(index):
 def test_frontmatter_rejects_a_missing_description():
     with pytest.raises(ValueError, match="description"):
         parse_frontmatter("---\nname: memfalsify\n---\n\nBody.\n")
+
+
+@pytest.mark.parametrize("name", ["memfalsify", "orgmemory"])
+def test_each_skill_fits_antigravity_size_cap(name):
+    """Antigravity cuts a skill body it loads up front at 24,000 bytes (https://antigravity.google/docs/skills,
+    Size limits), and install-agents.md copies these files into .agents/skills. Keep the whole file under the
+    cap, frontmatter included."""
+    size = len((SKILLS / name / "SKILL.md").read_bytes())
+    assert size < 24_000, f"skills/{name}/SKILL.md is {size} bytes; Antigravity truncates at 24,000"

@@ -107,6 +107,17 @@ def test_discover_lists_each_file_once_and_never_leaves_the_directory(tmp_path):
     assert [(f.path, f.same_as) for f in discover(root).files] == [("AGENTS.md", "CLAUDE.md"), ("CLAUDE.md", None)]
 
 
+@needs_symlinks
+def test_a_symlinked_agent_folder_is_skipped_once(tmp_path):
+    """.claude/ and .agents/ are each searched by two entries (the folder and its rules/); one skip is enough."""
+    root = tmp_path / "repo"
+    (root / "real").mkdir(parents=True)
+    (root / ".claude").symlink_to(root / "real", target_is_directory=True)
+    (root / ".agents").symlink_to(root / "real", target_is_directory=True)
+    assert [(s.path, s.reason) for s in discover(root).skipped] == [
+        (".claude", "symlinked directory not followed"), (".agents", "symlinked directory not followed")]
+
+
 @pytest.mark.skipif(os.name == "nt", reason="Windows file names cannot hold control characters")
 def test_discover_skips_names_with_control_characters(tmp_path):
     (tmp_path / "a\x1bb").mkdir()

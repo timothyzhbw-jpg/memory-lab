@@ -46,7 +46,8 @@ LIMITATIONS = [
     "Only the locations each agent documents are searched; names configured elsewhere (Gemini CLI "
     "`context.fileName`, Codex `project_doc_fallback_filenames`, DeepSeek Harness `instructionFileCandidates` and "
     "`localInstructionFileCandidates`, the entries of Antigravity's `.agents/rules.json`) are not, and neither are "
-    "Antigravity's `_agents/` and `_agent/` folders.",
+    "Antigravity's `_agents/` and `_agent/` folders or the rules of its workspace plugins "
+    "(`.agents/plugins/*/rules/`, and plugins listed in `.agents/plugins.json`).",
     "Files outside the directory, such as `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md` or Windsurf's global "
     "rules, are not searched. Neither are Antigravity's `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md`, "
     "`~/.gemini/config/GEMINI.md`, `~/.gemini/config/rules/*.md` and plugin rules in "
@@ -98,7 +99,9 @@ def discover(directory: Path, exclude: Iterable[str] = ()) -> Discovery:
         raise error  # an unreadable directory may hold instruction files: fail closed
 
     def skip(relative: PurePosixPath, reason: str) -> None:
-        skipped.append(Skipped(path=printable(relative.as_posix()), reason=reason))
+        entry = Skipped(path=printable(relative.as_posix()), reason=reason)
+        if entry not in skipped:  # .claude/ and .agents/ are each reached by two NESTED entries
+            skipped.append(entry)
 
     def prune(here: Path, relative: PurePosixPath, dirnames: list[str]) -> None:
         kept = []

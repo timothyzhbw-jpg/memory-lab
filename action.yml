@@ -1,5 +1,5 @@
 name: MemFalsify
-description: Audit agent instruction files (CLAUDE.md, AGENTS.md, Cursor, Copilot, Gemini, Windsurf) against the repository's own docs.
+description: Audit agent instruction files (CLAUDE.md, AGENTS.md, Cursor, Copilot, Gemini, Windsurf, Antigravity, DeepSeek Harness) against the repository's own docs.
 author: timothyzhbw-jpg
 branding:
   icon: check-circle
