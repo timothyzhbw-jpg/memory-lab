@@ -244,6 +244,17 @@ def test_memlab_ui_asks_for_a_memfalsify_newer_than_the_one_it_outgrew():
     assert Version(projects["memfalsify"][1]) == Version("0.5.0") or floor > Version("0.5.0")
 
 
+def test_readers_of_antigravity_folders_ask_for_a_memlab_core_that_admits_them():
+    """memlab-core 0.4.0 refuses `.agents/AGENTS.md` and the Antigravity rule folders, which memfalsify's discovery now
+    lists: memlab-ui would list such a file and fail to count it, and memlab-mcp would refuse it. While memlab-core
+    says 0.4.0 here the pins cannot tell the two apart, so this waits for the bump: then the floors move with it."""
+    projects = _projects()
+    for name in ("memfalsify", "memlab-mcp", "memlab-ui"):
+        pins = [Requirement(r) for r in projects[name][0]["dependencies"]]
+        floor = _floor(next(pin for pin in pins if pin.name == "memlab-core"))
+        assert Version(projects["memlab-core"][1]) == Version("0.4.0") or floor > Version("0.4.0"), name
+
+
 def test_the_import_check_catches_a_pin_that_is_too_low():
     projects = _projects()
     missing = _missing("memfalsify", "memfalsify", Requirement("memlab-core>=0.3,<0.5"),

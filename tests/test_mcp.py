@@ -1907,14 +1907,20 @@ def test_resources_and_prompts_accept_instruction_files_but_not_hidden_secrets(r
     (root / "formats" / ".git").mkdir()
     write_text_exact(root / "formats" / ".git" / "config", "[http] extraheader = secret\n")
     make_symlink(root / "formats" / ".cursor" / "rules" / "evil.mdc", "../../.git/config")
+    # Antigravity's project MCP file sits beside its rules and can hold a server's env and headers.
+    mcp_config = '{"mcpServers": {"x": {"env": {"K": "secret"}}}}\n'
+    write_text_exact(root / "formats" / ".agents" / "mcp_config.json", mcp_config)
+    make_symlink(root / "formats" / ".agents" / "rules" / "evil.md", "../mcp_config.json")
     server = create_server(root)
-    claims, prompt, refused, prompt_refused = requests(
+    claims, prompt, refused, prompt_refused, agents_refused = requests(
         server, ("read", uri("memory_claims", memory_file="formats/.cursor/rules/api.mdc")),
         ("prompt", "audit_memory", {"memory_file": "formats/.github/copilot-instructions.md"}),
         ("read", uri("memory_claims", memory_file="formats/.cursor/rules/evil.mdc")),
-        ("prompt", "audit_memory", {"memory_file": "formats/.git/config"}))
+        ("prompt", "audit_memory", {"memory_file": "formats/.git/config"}),
+        ("read", uri("memory_claims", memory_file="formats/.agents/rules/evil.md")))
     body, mime = contents(claims)
     assert mime == "application/json" and json.loads(body)[0]["metadata"]["globs"] == "src/api/**/*.ts"
     assert not isinstance(prompt, MCPError)
     assert "hidden component" in failure(refused) and "secret" not in failure(refused)
     assert "hidden component" in failure(prompt_refused)
+    assert "hidden component" in failure(agents_refused) and "secret" not in failure(agents_refused)

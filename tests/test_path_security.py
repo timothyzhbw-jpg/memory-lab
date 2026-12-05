@@ -336,6 +336,8 @@ def test_action_diff_cannot_publish_memory_symlink_target(git_repo, tmp_path, mo
     (".agents/mcp_config.json", False),
     (".agents/notes.md", False),
     (".agents/rules/.hidden.md", False),
+    (".agents/rules/../mcp_config.json", False),
+    (".agent/AGENTS.md", False),
     (".git/config", False),
     (".cursor/rules/../../.git/config", False),
     (".cursor/rules/.hidden/x.mdc", False),
