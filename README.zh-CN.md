@@ -134,7 +134,7 @@ memfalsify audit .cursor/rules/api.mdc --evidence .  # claims、diff、history �
 
 - frontmatter 永远不算记忆。表中的字段会附在该文件的每条记忆上：JSON 里是 `metadata`，报告里是一行 `Frontmatter:`，这样每条发现都能看出这条指令作用于哪些文件。frontmatter 按原样读取，只支持一个小的 YAML 子集（`globs: **/*.ts` 在严格 YAML 下不合法，但会原样保留）；其他字段忽略。
 - `diff` 把 frontmatter 改了、措辞没变的记忆列在 “Frontmatter changed” 下（不审计它们）；`history` 把这种改动算作该文件每条记忆的最近一次修改。
-- `@file.md` 导入（Claude Code、Gemini CLI）和 Antigravity 的 `@[label](file.md)` 引入，都和本地 Markdown 链接一样会被跟进：只跟一层，且不出该文件所在目录。含导入的行不算记忆。
+- `@file.md` 导入（Claude Code、Gemini CLI）和 Antigravity 的 `@[label](file.md)` 引入，都和本地 Markdown 链接一样会被跟进：只跟一层，且不出该文件所在目录。含导入的行不算记忆。Antigravity 按规则文件所在的文件夹解析引入路径，所以 `.agents/rules/` 里向上跳出这个文件夹的引入，例如 `@[guide](../../docs/guide.md)`，会列为已跳过，不会被跟进。
 - 位置写作 `path:line`，路径相对于被审计文件所在目录，行号从文件第一行算起（包括 frontmatter）。
 - `discover` 只读取文件名。`AGENTS.md`、`AGENTS.local.md`、`CLAUDE.md`、`GEMINI.md`、`.agents/AGENTS.md`、`.agents/GEMINI.md` 和各类规则目录在任何目录下都会找；`.cursorrules`、`.windsurfrules` 和 `.github/` 只在顶层找。它不进入其他隐藏目录以及 `node_modules/`、`__pycache__/`、`venv/`；嵌套的 git 仓库列为已跳过；符号链接只有指向本目录内的普通文件时才会列出；同一个文件有两个名字时只列一次（`same_as`）；文件系统没有报告文件索引时，两个名字都会列出。目录不可读时退出码为 2。仓库之外的文件（`~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md`、Windsurf 的全局规则、Antigravity 的 `~/.gemini/AGENTS.md` 和 `~/.gemini/config/`、DeepSeek Harness 的 `~/.dsh/AGENTS.md` 和 `~/.agents/AGENTS.md`）以及在 Agent 设置里另行配置的文件名不在搜索范围内。
 

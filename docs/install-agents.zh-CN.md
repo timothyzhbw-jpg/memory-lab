@@ -17,7 +17,7 @@ cd memory-lab
 source .venv/bin/activate
 ```
 
-`./scripts/setup-local.sh` 把四个包装进 `.venv` 并运行测试（见 [local-setup.zh-CN.md](local-setup.zh-CN.md)）。Agent 通过启动它的那个 shell 的 `PATH` 找到 `memfalsify`、`orgmemory` 和 `memlab-mcp`，所以要在已激活虚拟环境的 shell 里启动 `claude`、`codex`、`agy` 或 `dsh`。`agy` 和 `dsh` 这一点没有核对：它们的试运行没有执行技能里的命令，下面的服务器条目也是用绝对路径写的 `memlab-mcp`。用 `memlab-mcp --help` 和 `memfalsify --help` 检查一下。
+`./scripts/setup-local.sh` 把四个包装进 `.venv` 并运行测试（见 [local-setup.zh-CN.md](local-setup.zh-CN.md)）。Agent 通过启动它的那个 shell 的 `PATH` 找到 `memfalsify`、`orgmemory` 和 `memlab-mcp`，所以要在已激活虚拟环境的 shell 里启动 `claude`、`codex`、`agy` 或 `dsh`。`agy` 和 `dsh` 这一点没有核对：它们的试运行里，技能从没有真正运行过 `memfalsify` 或 `orgmemory`，下面的服务器条目也是用绝对路径写的 `memlab-mcp`。用 `memlab-mcp --help` 和 `memfalsify --help` 检查一下。
 
 ## 2. Claude Code：安装插件
 
@@ -126,7 +126,7 @@ cd /absolute/path/to/project && agy -p "/skills" --output-format json
 }
 ```
 
-Antigravity 1.5.24 在启动 `agy` 的那个文件夹里启动服务器，所以在项目根目录启动 `agy`，`.` 就是项目。1.5.21 自带的文档没有列出这个文件，所以这条路只在 1.5.24 上核对过。`agy mcp list` 不显示这个文件里的服务器。
+试运行里，`agy` 1.5.24 是在项目根目录启动的（那里同时也是 git 根目录），`.` 解析成了项目；请在那里启动 `agy`。1.5.21 自带的文档没有列出这个文件，所以这条路只在 1.5.24 上核对过。`agy mcp list` 不显示这个文件里的服务器。
 
 想让每个 `agy` 会话都能用，就写进用户配置 `~/.gemini/config/mcp_config.json`（服务器读的仍是那一个 `--root`）：
 
@@ -188,7 +188,7 @@ cd /absolute/path/to/project && DSH_TELEMETRY_DISABLED=1 dsh --profile headless 
 
 `--dump-config` 打印组合后的完整配置；`grep` 数出服务器条目，结果是 `1` 就说明补丁加上了服务器。`--patch` 写在任务前面，可以重复，而且从不保存。`--json` 把运行过程输出成事件流，代替最终回答；`DSH_TELEMETRY_DISABLED=1` 关闭 dsh 的遥测。工具名形如 `mcp__memlab__<tool>`，例如 `mcp__memlab__memfalsify_audit`，服务器的说明会加进系统提示词。无论是默认的 `workspace-write` 预设，还是 `DSH_PERMISSION_MODE=read-only`，MCP 调用都无需批准就执行了。这些预设约束的是 dsh 自己的工具，管不到服务器：MCP 客户端在 dsh 的沙箱之外启动它，而 memlab-mcp 本身只读。dsh 0.2.1-rc.2 不支持 MCP 提示词，所以没有 `audit_memory`、`review_memory_changes` 和 `explain_status`；资源通过它的 `list_mcp_resources` 和 `read_mcp_resource` 工具读取。
 
-想长期保留这个服务器，就把同一项写进 `~/.dsh/profiles/headless/cordis.patch.yml`（只影响 headless 配置档），或者写进 `~/.dsh/cordis.patch.yml`（影响所有配置档；文件不存在就新建）。上面的检查或第一次 headless 运行会建出前一个文件，里面是三行注释和一个空列表 `[]`：把 `[]` 换成这一项。如果把这一项接在 `[]` 下面，文件就不是合法的 YAML，dsh 启动时会以退出码 1 结束。文件里已经有条目时，把这一项作为列表里的又一项加进去。这两个位置都只在临时的 `DSH_HOME` 里用 `--dump-config` 核对过，没有哪次运行用过。dsh 0.2.1-rc.2 没有项目目录占位符，所以 `--root` 是一个绝对路径。
+想长期保留这个服务器，就把同一项写进 `~/.dsh/profiles/headless/cordis.patch.yml`（只影响 headless 配置档），或者写进 `~/.dsh/cordis.patch.yml`（影响所有配置档；文件不存在就新建）。上面的检查或第一次 headless 运行会创建 headless 配置档的这个文件，里面是三行注释和一个空列表 `[]`：把 `[]` 换成这一项。如果把这一项接在 `[]` 下面，文件就不是合法的 YAML，dsh 启动时会以退出码 1 结束。文件里已经有条目时，把这一项作为列表里的又一项加进去。之后上面的命令就不要再加 `--patch`：两者同时用时，dsh 会把服务器组合两次，检查结果是 `2`；按 dsh 的源码，第二份随后会以 `serverName "memlab" is already in use by another mcp-client instance` 报错。不加 `--patch` 时，检查结果是 `1`。这两个位置都只在临时的 `DSH_HOME` 里用 `--dump-config` 核对过，没有哪次运行用过。dsh 0.2.1-rc.2 没有项目目录占位符，所以 `--root` 是一个绝对路径。
 
 dsh 启动服务器时传入它自己的环境变量，但去掉 `DSH_*` 变量，以及名字里含有 `KEY`、`PASSWORD`、`SECRET` 或 `TOKEN` 的所有变量。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。如果要加，就在这一项的 `config` 下写一个 `env:` 映射，传入验证器需要的每个 key，例如一行 `ANTHROPIC_API_KEY: !!js process.env.ANTHROPIC_API_KEY`：dsh 会对这个表达式求值，key 留在你的环境变量里，不进文件。这一点来自 dsh 的源码，没有实际试过。
 

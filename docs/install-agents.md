@@ -17,7 +17,7 @@ cd memory-lab
 source .venv/bin/activate
 ```
 
-`./scripts/setup-local.sh` installs the four packages into `.venv` and runs the tests ([local-setup.md](local-setup.md)). The agent finds `memfalsify`, `orgmemory` and `memlab-mcp` through the `PATH` of the shell it starts in, so start `claude`, `codex`, `agy` or `dsh` from a shell where the virtualenv is active. For `agy` and `dsh` that is unchecked: their trials ran no skill command, and the server entries below name `memlab-mcp` by its absolute path. Check with `memlab-mcp --help` and `memfalsify --help`.
+`./scripts/setup-local.sh` installs the four packages into `.venv` and runs the tests ([local-setup.md](local-setup.md)). The agent finds `memfalsify`, `orgmemory` and `memlab-mcp` through the `PATH` of the shell it starts in, so start `claude`, `codex`, `agy` or `dsh` from a shell where the virtualenv is active. For `agy` and `dsh` that is unchecked: their trials never had a skill run `memfalsify` or `orgmemory`, and the server entries below name `memlab-mcp` by its absolute path. Check with `memlab-mcp --help` and `memfalsify --help`.
 
 ## 2. Claude Code: install the plugin
 
@@ -126,7 +126,7 @@ To register the server for one project, write `.agents/mcp_config.json` at the p
 }
 ```
 
-Antigravity 1.5.24 starts the server in the folder where `agy` was started, so start `agy` at the project root and `.` is the project. The documentation that ships with 1.5.21 does not list this file, so this route was checked on 1.5.24 only. `agy mcp list` does not show servers from it.
+In the trial, `agy` 1.5.24 was started at the project root, which was also the git root, and `.` resolved to the project; start `agy` there. The documentation that ships with 1.5.21 does not list this file, so this route was checked on 1.5.24 only. `agy mcp list` does not show servers from it.
 
 To make it available in every `agy` session, register it in your user configuration `~/.gemini/config/mcp_config.json` (the server still reads the one `--root`):
 
@@ -188,7 +188,7 @@ cd /absolute/path/to/project && DSH_TELEMETRY_DISABLED=1 dsh --profile headless 
 
 `--dump-config` prints the whole composed configuration; `grep` counts the server entries, and `1` means the patch added the server. `--patch` comes before the task, can be repeated and is never saved. `--json` prints the run as events instead of the final answer, and `DSH_TELEMETRY_DISABLED=1` turns dsh's telemetry off. The tools appear as `mcp__memlab__<tool>`, for example `mcp__memlab__memfalsify_audit`, and the server's instructions are added to the system prompt. MCP calls ran with no approval step, under the default `workspace-write` preset and under `DSH_PERMISSION_MODE=read-only`. Those presets confine dsh's own tools, not the server: the MCP client starts it outside dsh's sandbox, and memlab-mcp itself only reads. dsh 0.2.1-rc.2 has no support for MCP prompts, so `audit_memory`, `review_memory_changes` and `explain_status` are missing; the resources are read through its `list_mcp_resources` and `read_mcp_resource` tools.
 
-To keep the server, put the same entry in `~/.dsh/profiles/headless/cordis.patch.yml` (the headless profile only) or in `~/.dsh/cordis.patch.yml` (every profile; create it if it is missing). The check above or the first headless run creates the profile file with three comment lines and `[]`, an empty list: replace the `[]` with the entry. An entry added below the `[]` makes the file invalid YAML, and dsh then exits 1 at startup. If the file already lists entries, add this one as one more item. Both places were checked only with `--dump-config` in a scratch `DSH_HOME`; no run used them. dsh 0.2.1-rc.2 has no placeholder for the project directory, so `--root` is one absolute path.
+To keep the server, put the same entry in `~/.dsh/profiles/headless/cordis.patch.yml` (the headless profile only) or in `~/.dsh/cordis.patch.yml` (every profile; create it if it is missing). The check above or the first headless run creates the profile file with three comment lines and `[]`, an empty list: replace the `[]` with the entry. An entry added below the `[]` makes the file invalid YAML, and dsh then exits 1 at startup. If the file already lists entries, add this one as one more item. Then leave `--patch` out of the commands above: with both, dsh composes the server twice and the check prints `2`, and by the dsh source the second copy then fails with `serverName "memlab" is already in use by another mcp-client instance`. Without `--patch`, the check prints `1`. Both places were checked only with `--dump-config` in a scratch `DSH_HOME`; no run used them. dsh 0.2.1-rc.2 has no placeholder for the project directory, so `--root` is one absolute path.
 
 dsh starts the server with its own environment minus the `DSH_*` variables and every variable whose name contains `KEY`, `PASSWORD`, `SECRET` or `TOKEN`. Leave out `--allow-model-verifiers` unless you want `memfalsify_audit` and `memfalsify_diff` to send memory and evidence text to external APIs. If you add it, pass each key the verifier reads in an `env:` mapping under the entry's `config`, with a line such as `ANTHROPIC_API_KEY: !!js process.env.ANTHROPIC_API_KEY`: dsh evaluates the expression, so the key stays in your environment and out of the file. That comes from the dsh source and was not tried.
 

@@ -203,7 +203,10 @@ Release 0.5 contains:
 ### Fixed
 
 - memfalsify: Antigravity's `@[label](file.md)` include named a second, broken target (`[label](file.md`). It is now one
-  local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is.
+  local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is. Like any
+  link it is followed only inside the file's folder, while Antigravity resolves it against the rule file's folder: an
+  include in `.agents/rules/` that goes up out of that folder, such as `@[guide](../../docs/guide.md)`, is listed as
+  skipped, not followed.
 - memfalsify: a plain `memfalsify audit` (no MEMORY argument) read an agent file linked to another file in its folder
   that is no instruction file, and printed that file's lines as claims: `.claude/CLAUDE.md` linked to
   `.claude/settings.local.json`, or `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, which can hold `env`

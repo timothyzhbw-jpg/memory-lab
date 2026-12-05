@@ -161,7 +161,7 @@ codex mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/da
 agy mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/data
 ```
 
-`-e KEY=value` 给服务器设置环境变量，这个值会以明文写进该条目。这条命令把服务器写进 `~/.gemini/config/mcp_config.json`，每个 `agy` 会话都会加载它（服务器读的仍是那一个 `--root`），`agy mcp list` 能看到它。`agy mcp add` 和 `agy mcp remove` 会重写这个文件：加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。只给一个项目用的话，Antigravity 1.5.24 还会读取启动 `agy` 的文件夹里的 `.agents/mcp_config.json`。这个文件的写法和技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。在打印模式（`agy -p`）下，Antigravity 没法询问时会直接拒绝 MCP 调用，所以这种运行要加 `--settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'`。这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。用默认的 Google 登录时，这样的运行消耗你的 Antigravity 额度；改为花 AI 点数或记在 API key 上的设置见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。
+`-e KEY=value` 给服务器设置环境变量，这个值会以明文写进该条目。这条命令把服务器写进 `~/.gemini/config/mcp_config.json`，每个 `agy` 会话都会加载它（服务器读的仍是那一个 `--root`），`agy mcp list` 能看到它。`agy mcp add` 和 `agy mcp remove` 会重写这个文件：加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。只给一个项目用的话，Antigravity 1.5.24 还会读取项目根目录的 `.agents/mcp_config.json`，试运行就是在那里启动 `agy` 的。这个文件的写法和技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。在打印模式（`agy -p`）下，Antigravity 没法询问时会直接拒绝 MCP 调用，所以这种运行需要一条放行规则，例如只对这一次运行加 `--settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'`。这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。用默认的 Google 登录时，这样的运行消耗你的 Antigravity 额度；改用 AI 点数或向 API key 计费的设置见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。
 
 ## 注册到 DeepSeek Harness
 
