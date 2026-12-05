@@ -34,8 +34,8 @@ memlab-ui --root examples
 ### 首页
 
 介绍 Memory Lab 是什么；“要检查哪个文件？”框一步把一个文件与整个项目对照；“本项目中的 Agent 文件”列出
-`memfalsify discover` 找到的文件（CLAUDE.md、AGENTS.md、GEMINI.md，以及 Cursor、Copilot、Windsurf 规则）
-和所有 `MEMORY.md`，并给出每个文件的陈述数量。
+`memfalsify discover` 找到的文件（CLAUDE.md、AGENTS.md、AGENTS.local.md、GEMINI.md，以及 Cursor、Copilot、
+Windsurf、Antigravity 规则）和所有 `MEMORY.md`，并给出每个文件的陈述数量。
 
 ### 检查 Agent 文件
 

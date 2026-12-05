@@ -123,7 +123,8 @@ memfalsify audit MEMORY.md --evidence evidence --as-of 2026-10-10
 | GitHub Copilot | `.github/copilot-instructions.md`、`.github/instructions/**/*.instructions.md` | `applyTo`、`excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf（现名 Devin Desktop） | `.windsurf/rules/*.md`、`.devin/rules/*.md`；旧式的 `.windsurfrules` | `trigger`、`globs`、`description` |
-| Antigravity | `.agents/AGENTS.md`、`.agents/GEMINI.md`、`.agents/rules/*.md`；旧式的 `.agent/rules/*.md`（它也读 `AGENTS.md` 和 `GEMINI.md`） | `trigger`、`description`、`globs`、`glob` |
+| Antigravity | `.agents/AGENTS.md`、`.agents/GEMINI.md`（它也读 `AGENTS.md` 和 `GEMINI.md`） | `description`、`summary` |
+| Antigravity | `.agents/rules/*.md`；旧式的 `.agent/rules/*.md` | `trigger`、`description`、`globs`、`glob` |
 | DeepSeek Harness | `AGENTS.local.md`（它也读 `AGENTS.md`、`CLAUDE.md` 和 `CLAUDE.local.md`） | |
 
 ```bash
@@ -135,7 +136,7 @@ memfalsify audit .cursor/rules/api.mdc --evidence .  # claims、diff、history �
 - `diff` 把 frontmatter 改了、措辞没变的记忆列在 “Frontmatter changed” 下（不审计它们）；`history` 把这种改动算作该文件每条记忆的最近一次修改。
 - `@file.md` 导入（Claude Code、Gemini CLI）和 Antigravity 的 `@[label](file.md)` 引入，都和本地 Markdown 链接一样会被跟进：只跟一层，且不出该文件所在目录。含导入的行不算记忆。
 - 位置写作 `path:line`，路径相对于被审计文件所在目录，行号从文件第一行算起（包括 frontmatter）。
-- `discover` 只读取文件名。`AGENTS.md`、`AGENTS.local.md`、`CLAUDE.md`、`GEMINI.md`、`.agents/` 和各类规则目录在任何目录下都会找；`.cursorrules`、`.windsurfrules` 和 `.github/` 只在顶层找。它不进入其他隐藏目录以及 `node_modules/`、`__pycache__/`、`venv/`；嵌套的 git 仓库列为已跳过；符号链接只有指向本目录内的普通文件时才会列出；同一个文件有两个名字时只列一次（`same_as`）；文件系统没有报告文件索引时，两个名字都会列出。目录不可读时退出码为 2。仓库之外的文件（`~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md`、Windsurf 的全局规则、Antigravity 的 `~/.gemini/config/`、DeepSeek Harness 的 `~/.dsh/AGENTS.md` 和 `~/.agents/AGENTS.md`）以及在 Agent 设置里另行配置的文件名不在搜索范围内。
+- `discover` 只读取文件名。`AGENTS.md`、`AGENTS.local.md`、`CLAUDE.md`、`GEMINI.md`、`.agents/AGENTS.md`、`.agents/GEMINI.md` 和各类规则目录在任何目录下都会找；`.cursorrules`、`.windsurfrules` 和 `.github/` 只在顶层找。它不进入其他隐藏目录以及 `node_modules/`、`__pycache__/`、`venv/`；嵌套的 git 仓库列为已跳过；符号链接只有指向本目录内的普通文件时才会列出；同一个文件有两个名字时只列一次（`same_as`）；文件系统没有报告文件索引时，两个名字都会列出。目录不可读时退出码为 2。仓库之外的文件（`~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md`、Windsurf 的全局规则、Antigravity 的 `~/.gemini/AGENTS.md` 和 `~/.gemini/config/`、DeepSeek Harness 的 `~/.dsh/AGENTS.md` 和 `~/.agents/AGENTS.md`）以及在 Agent 设置里另行配置的文件名不在搜索范围内。
 
 格式错误的记忆、评审或证据会以退出码 2 结束，并在 stderr 输出一行说明。开头的 BOM 会被忽略；CR、CRLF 和 LF 都视为换行。标准输出会去掉控制字符和双向文本控制符；`--output` 保留报告原文，包括这些字符。
 

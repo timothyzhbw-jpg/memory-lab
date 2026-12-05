@@ -58,7 +58,7 @@ cd your-repository
 memfalsify audit
 ```
 
-文件来自 `memfalsify discover`（任意深度的 `CLAUDE.md`、`AGENTS.md`、`GEMINI.md`，以及这些智能体约定位置上的 Cursor、Copilot、Windsurf 和 Devin 规则），再加上目录顶层的 `MEMORY.md`。stderr 上有一行说明选中了哪些文件。一个都没有时，命令以退出码 2 结束，并建议运行 `memfalsify init`。
+文件来自 `memfalsify discover`（任意深度的 `CLAUDE.md`、`AGENTS.md`、`AGENTS.local.md`、`GEMINI.md`，以及这些智能体约定位置上的 Cursor、Copilot、Windsurf、Devin 和 Antigravity 规则），再加上目录顶层的 `MEMORY.md`。stderr 上有一行说明选中了哪些文件。一个都没有时，命令以退出码 2 结束，并建议运行 `memfalsify init`。
 
 证据是当前目录，或 `--evidence DIR`。规则和网页用的一样：
 

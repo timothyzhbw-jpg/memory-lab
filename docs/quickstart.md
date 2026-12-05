@@ -58,7 +58,7 @@ cd your-repository
 memfalsify audit
 ```
 
-The files come from `memfalsify discover` (`CLAUDE.md`, `AGENTS.md` and `GEMINI.md` at any depth; Cursor, Copilot, Windsurf and Devin rules where those agents look for them), plus a `MEMORY.md` at the top of the directory. A line on stderr says which ones were chosen. If there are none, the command exits with code 2 and suggests `memfalsify init`.
+The files come from `memfalsify discover` (`CLAUDE.md`, `AGENTS.md`, `AGENTS.local.md` and `GEMINI.md` at any depth; Cursor, Copilot, Windsurf, Devin and Antigravity rules where those agents look for them), plus a `MEMORY.md` at the top of the directory. A line on stderr says which ones were chosen. If there are none, the command exits with code 2 and suggests `memfalsify init`.
 
 The evidence is the current directory, or `--evidence DIR`. The rules are the ones the web page uses:
 

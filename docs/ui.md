@@ -36,8 +36,9 @@ anything.
 ### Home
 
 What Memory Lab is, a *Which file should I check?* box that checks a file against the whole project in one step,
-and *Agent files in this project*: the files `memfalsify discover` finds (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor,
-Copilot and Windsurf rules) plus any `MEMORY.md`, with the number of statements in each.
+and *Agent files in this project*: the files `memfalsify discover` finds (CLAUDE.md, AGENTS.md, AGENTS.local.md,
+GEMINI.md, Cursor, Copilot, Windsurf and Antigravity rules) plus any `MEMORY.md`, with the number of statements in
+each.
 
 ### Check an agent file
 

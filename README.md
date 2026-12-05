@@ -127,7 +127,8 @@ Every command also takes the instruction files of other coding agents. Each form
 | GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md` | `applyTo`, `excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf (now Devin Desktop) | `.windsurf/rules/*.md`, `.devin/rules/*.md`; legacy `.windsurfrules` | `trigger`, `globs`, `description` |
-| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md`, `.agents/rules/*.md`; legacy `.agent/rules/*.md` (it also reads `AGENTS.md` and `GEMINI.md`) | `trigger`, `description`, `globs`, `glob` |
+| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md` (it also reads `AGENTS.md` and `GEMINI.md`) | `description`, `summary` |
+| Antigravity | `.agents/rules/*.md`; legacy `.agent/rules/*.md` | `trigger`, `description`, `globs`, `glob` |
 | DeepSeek Harness | `AGENTS.local.md` (it also reads `AGENTS.md`, `CLAUDE.md` and `CLAUDE.local.md`) | |
 
 ```bash
@@ -139,7 +140,7 @@ memfalsify audit .cursor/rules/api.mdc --evidence .  # claims, diff and history 
 - `diff` lists unchanged claims whose frontmatter changed under "Frontmatter changed" (they are not audited), and `history` counts that as the latest change of each claim of the file.
 - `@file.md` imports (Claude Code, Gemini CLI) and Antigravity's `@[label](file.md)` includes are followed like local Markdown links: one level deep and inside the file's directory. A line that imports is not a claim.
 - Locations are `path:line`, relative to the audited file's directory, with lines counted from the top of the file, frontmatter included.
-- `discover` reads file names only. It finds `AGENTS.md`, `AGENTS.local.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/` and the rule directories in any directory, and `.cursorrules`, `.windsurfrules` and `.github/` at the top only. It does not search other hidden directories, `node_modules/`, `__pycache__/` or `venv/`, lists nested git repositories as skipped, follows a symlink only to a regular file inside the directory, and lists a file reachable under two names once (`same_as`), or both names when the filesystem reports no file index. An unreadable directory exits 2. Files outside the repository (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, Windsurf's global rules, Antigravity's `~/.gemini/config/`, DeepSeek Harness's `~/.dsh/AGENTS.md` and `~/.agents/AGENTS.md`) and names configured in an agent's settings are not searched.
+- `discover` reads file names only. It finds `AGENTS.md`, `AGENTS.local.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/GEMINI.md` and the rule directories in any directory, and `.cursorrules`, `.windsurfrules` and `.github/` at the top only. It does not search other hidden directories, `node_modules/`, `__pycache__/` or `venv/`, lists nested git repositories as skipped, follows a symlink only to a regular file inside the directory, and lists a file reachable under two names once (`same_as`), or both names when the filesystem reports no file index. An unreadable directory exits 2. Files outside the repository (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, Windsurf's global rules, Antigravity's `~/.gemini/AGENTS.md` and `~/.gemini/config/`, DeepSeek Harness's `~/.dsh/AGENTS.md` and `~/.agents/AGENTS.md`) and names configured in an agent's settings are not searched.
 
 Malformed memory, reviews, or evidence exits 2 with one line on stderr. A leading byte-order mark is ignored, and CR, CRLF, and LF are all line breaks. Stdout has control and bidi characters removed; `--output` keeps the report's exact quotes.
 

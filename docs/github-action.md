@@ -1,8 +1,8 @@
 # MemFalsify GitHub Action
 
 The action audits agent instruction files (`CLAUDE.md`, `AGENTS.md`, or with `memory: auto` every Claude Code,
-Codex, Cursor, GitHub Copilot, Gemini CLI and Windsurf instruction file in the repository) against the
-repository they describe, on every push or pull request. Each instruction is checked against the repository's
+Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Antigravity and DeepSeek Harness instruction file in the
+repository) against the repository they describe, on every push or pull request. Each instruction is checked against the repository's
 own docs, configs and code comments; the evidence-cited report goes to the job summary. The action is
 read-only: it never edits an instruction file or anything else in the workspace.
 
@@ -109,6 +109,9 @@ workspace, instead of a fixed list:
 | GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md` (top `.github` only) | `applyTo`, `excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf (Devin Desktop) | `.windsurf/rules/*.md`, `.devin/rules/*.md`, and `.windsurfrules` at the top | `trigger`, `globs`, `description` |
+| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md` | `description`, `summary` |
+| Antigravity | `.agents/rules/*.md`, legacy `.agent/rules/*.md` | `trigger`, `description`, `globs`, `glob` |
+| DeepSeek Harness | `AGENTS.local.md` | |
 
 - Files not marked "at the top" or "top `.github` only" are found in any directory, because the agents read
   nested ones. The step log lists every file found and every path skipped.
@@ -263,8 +266,9 @@ by design).
 
 Always left out without configuration: hidden files and directories (`.git/`, `.github/`, ...),
 `node_modules/`, `__pycache__/`, `venv/` and earlier MemFalsify reports, each listed as skipped with a reason,
-and, silently, the instruction files being audited. So Cursor, Copilot, Windsurf and Claude Code rule files
-under `.cursor/`, `.github/`, `.windsurf/`, `.devin/` and `.claude/` are never evidence, while `CLAUDE.md`,
+and, silently, the instruction files being audited. So Cursor, Copilot, Windsurf, Antigravity and Claude Code
+rule files under `.cursor/`, `.github/`, `.windsurf/`, `.devin/`, `.agents/`, `.agent/` and `.claude/` are never
+evidence, while `CLAUDE.md`,
 `AGENTS.md` and `GEMINI.md` outside hidden directories are. Hidden/skipped components in resolved symlink
 targets are rejected too. Skipped memory inputs also appear in the report's skip list, with reasons prefixed
 by `memory skipped`.
