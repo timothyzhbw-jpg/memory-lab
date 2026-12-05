@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from conftest import write_text_exact
 from memfalsify.audit import audit
 from memfalsify.cli import app
 from memfalsify.formats import MAX_VALUE, detect, frontmatter
@@ -143,6 +144,17 @@ def test_each_format_is_split_into_located_claims(relative, expected, metadata):
     assert files == [(FIXTURE / relative).resolve()]
 
 
+def test_antigravity_agents_md_keeps_description_and_summary(tmp_path):
+    """Antigravity 1.5.23 and later read an optional description (or summary) in .agents/AGENTS.md and GEMINI.md."""
+    for name, field in [("AGENTS.md", "description"), ("GEMINI.md", "summary")]:
+        path = tmp_path / ".agents" / name
+        path.parent.mkdir(exist_ok=True)
+        write_text_exact(path, f"---\n{field}: Fixture conventions\n---\n\n- The cache uses Redis.\n")
+        claims, _ = parse_memory(path, follow_links=False)
+        assert [(c.location, c.text, c.metadata) for c in claims] == [
+            (f"{name}:5", "The cache uses Redis.", {field: "Fixture conventions"})]
+
+
 def test_imports_are_followed_like_links():
     claims, files = parse_memory(FIXTURE / "CLAUDE.md")
     assert [(c.location, c.text) for c in claims] == [
@@ -168,6 +180,10 @@ def test_imports_are_followed_like_links():
     # Antigravity's include is a link with an @ before it: one target, and the line points at claims.
     ("@[style](docs/style.md)", ["docs/style.md"]),
     ("- @[The style guide](docs/style.md): how code is formatted. Tabs are banned in Go files.", ["docs/style.md"]),
+    ("@[a](b.md) @[c](d.md)", ["b.md", "d.md"]),
+    # A path that only starts with a bracket, such as a route folder, is a plain import.
+    ("See @[slug]/README.md for routing.", ["[slug]/README.md"]),
+    ("@[notes].md is a file name with brackets.", ["[notes].md"]),
 ])
 def test_import_syntax(line, targets):
     claims, links = parse_text(line + "\n", "CLAUDE.md")

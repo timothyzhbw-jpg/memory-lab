@@ -29,8 +29,10 @@ WIKILINK = re.compile(r"\[\[([^\]]{1,1000})\]\]")
 EMPHASIS = re.compile(r"\*\*|__|`")
 CODE_SPAN = re.compile(r"`+[^`]*`+")
 # An ``@path.md`` import (Claude Code, Gemini CLI): at the start of a line or after whitespace, outside code spans.
-# Antigravity's ``@[label](path.md)`` include is not one: it is a link with an ``@`` before it, and LINK finds it.
-IMPORT = re.compile(r"(?<!\S)@(?!\[)([^\s`]+?\.md)(?=$|[\s,;:!?)\]]|\.(?:\s|$))")
+# Antigravity's ``@[label](path.md)`` include is not one: it is a link with an ``@`` before it, and LINK finds it. A
+# path that only starts with a bracket (``@[slug]/README.md``) is still an import. A label with a space cannot match the
+# path part anyway, so the lookahead stops at the first space or ``]`` and stays short.
+IMPORT = re.compile(r"(?<!\S)@(?!\[[^\]\s]*\]\()([^\s`]+?\.md)(?=$|[\s,;:!?)\]]|\.(?:\s|$))")
 
 
 class Claim(BaseModel):

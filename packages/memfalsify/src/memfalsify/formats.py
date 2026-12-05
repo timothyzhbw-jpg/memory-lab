@@ -18,13 +18,17 @@ Checked against each agent's documentation in October 2026:
   ``globs``, ``description``; legacy ``.windsurfrules``): https://docs.devin.ai/desktop/cascade/memories
   (where https://docs.windsurf.com/windsurf/cascade/memories redirects)
 
-Checked in December 2026 against Antigravity CLI (``agy``) 1.5.21 and DeepSeek Harness (``dsh``) 0.2.1-rc.2, their
-documentation and a trial run of each:
+Checked in December 2026 against Antigravity CLI (``agy``) 1.5.21 (its documentation, the documentation it ships
+with and its changelog) and 1.5.24 (a trial run), and DeepSeek Harness (``dsh``) 0.2.1-rc.2 (its documentation, its
+source and a trial run against a scripted stand-in for the model):
 
-- Antigravity (``.agents/AGENTS.md`` and ``.agents/GEMINI.md``, which take no frontmatter in 1.5.21;
-  ``.agents/rules/*.md`` and legacy ``.agent/rules/*.md`` with ``trigger``, ``description``, ``globs``, or
-  ``glob`` in place of ``globs``; ``@[label](path)`` includes. It also reads ``AGENTS.md`` and ``GEMINI.md``, not
-  ``CLAUDE.md``): https://antigravity.google/docs/rules
+- Antigravity (``.agents/AGENTS.md`` and ``.agents/GEMINI.md``, which since 1.5.23, per its changelog, may carry
+  ``description`` or ``summary``; ``.agents/rules/*.md`` and legacy ``.agent/rules/*.md`` with ``trigger``,
+  ``description``, ``globs``, or ``glob`` in place of ``globs``; ``@[label](path)`` includes. It also reads
+  ``AGENTS.md`` and ``GEMINI.md``, not ``CLAUDE.md``): https://antigravity.google/docs/rules. The 1.5.24 trial loaded
+  ``AGENTS.md``, ``GEMINI.md``, ``.agents/AGENTS.md`` and a ``.agents/rules`` file with ``trigger: always_on``;
+  ``.agents/GEMINI.md`` and ``.agent/rules`` rest on the documentation. Antigravity skips a rule file whose
+  ``trigger`` is missing or invalid, and its CLI never loads a ``manual`` one; such files are still taken here.
 - DeepSeek Harness (``AGENTS.local.md``; it also reads ``AGENTS.md``, ``CLAUDE.md`` and ``CLAUDE.local.md``, and
   interprets no ``@path`` imports):
   https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/context/agent-instructions/README.md
@@ -63,7 +67,7 @@ COPILOT_PATH = MemoryFormat("copilot-path-instructions", "GitHub Copilot", ("app
 GEMINI_MD = MemoryFormat("gemini-md", "Gemini CLI")
 WINDSURF_RULE = MemoryFormat("windsurf-rule", "Windsurf", ("trigger", "globs", "description"))
 WINDSURFRULES = MemoryFormat("windsurfrules", "Windsurf (legacy)")
-ANTIGRAVITY_MD = MemoryFormat("antigravity-md", "Antigravity")
+ANTIGRAVITY_MD = MemoryFormat("antigravity-md", "Antigravity", ("description", "summary"))
 ANTIGRAVITY_RULE = MemoryFormat("antigravity-rule", "Antigravity", ("trigger", "description", "globs", "glob"))
 AGENTS_LOCAL_MD = MemoryFormat("agents-local-md", "DeepSeek Harness")
 FORMATS = (CLAUDE_MD, CLAUDE_RULE, AGENTS_MD, CURSOR_RULE, CURSORRULES, COPILOT, COPILOT_PATH, GEMINI_MD,

@@ -55,6 +55,8 @@ LIMITATIONS = [
     "Other hidden directories, `node_modules/`, `__pycache__/` and `venv/` are not searched, and nested git "
     "repositories (submodules, worktrees) are listed as skipped.",
     "Discovery reads the directory, not git's index: untracked and ignored files are listed too.",
+    "Discovery reads names, not contents: an Antigravity rule file is listed even when its frontmatter makes "
+    "Antigravity skip it (no `trigger`, an invalid one, or `manual`, which the CLI never loads).",
     "When the filesystem reports a file index of zero, two names cannot be told apart, so both are listed.",
 ]
 
