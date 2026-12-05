@@ -20,18 +20,24 @@ Release 0.5 contains:
 ### Added
 
 - memfalsify: the instruction files of Antigravity and DeepSeek Harness, checked in December 2026 against Antigravity
-  CLI 1.5.21 and DeepSeek Harness 0.2.1-rc.2. `discover`, a plain `memfalsify audit`, the Action's `memory: auto` and
-  every other command take `.agents/AGENTS.md` and `.agents/GEMINI.md` (format `antigravity-md`), `.agents/rules/*.md`
-  and legacy `.agent/rules/*.md` (format `antigravity-rule`, keeping `trigger`, `description`, `globs` and `glob`), and
-  `AGENTS.local.md` (format `agents-local-md`), in any directory. A repository holding such files gets them listed and
-  audited. The user-global files of both agents are named in the discovery limitations and not searched.
+  CLI 1.5.21 (its documentation and changelog) and 1.5.24 (a trial run), and DeepSeek Harness 0.2.1-rc.2. `discover`,
+  a plain `memfalsify audit`, the Action's `memory: auto` and every other command take `.agents/AGENTS.md` and
+  `.agents/GEMINI.md` (format `antigravity-md`, keeping the `description` and `summary` Antigravity reads since
+  1.5.23), `.agents/rules/*.md` and legacy `.agent/rules/*.md` (format `antigravity-rule`, keeping `trigger`,
+  `description`, `globs` and `glob`), and `AGENTS.local.md` (format `agents-local-md`), in any directory. A repository
+  holding such files gets them listed and audited. The user-global files of both agents are not searched. The
+  discovery limitations name them, and say that a rule file is listed even when its frontmatter makes Antigravity skip
+  it.
 - memlab-core: `.agents/AGENTS.md`, `.agents/GEMINI.md`, `.agents/rules/*.md` and `.agent/rules/*.md` count as
   instruction files, so memlab-mcp, memlab-ui and the Action read them. Like every file under a hidden directory, they
   are never evidence. Release memlab-core with memfalsify: an older memlab-core refuses the files the new discovery
-  lists.
+  lists, so the bump raises the memlab-core floor of memfalsify, memlab-mcp and memlab-ui past 0.4.0
+  (`tests/test_packaging.py` fails until it does).
 - `docs/install-agents.md`, `docs/mcp.md` and their Chinese twins: installing the skills and the `memlab` server into
-  Antigravity and DeepSeek Harness. Only steps a trial verified, with the versions tested, what was not tested (no
-  DeepSeek model was called), and what a run costs: the user's own Antigravity quota or DeepSeek credits.
+  Antigravity and DeepSeek Harness. Each step says whether a trial or a check without a model call verified it, with
+  the versions tested, and what was not tested: no DeepSeek model was called, and keeping the dsh patch for every run
+  and passing a verifier's key to dsh were not tried. Also what a run costs: the user's own Antigravity quota (or AI
+  credits or an API key, if set) or DeepSeek balance.
 - memfalsify: review relation `unrelated` dismisses a false flag: a person read this passage and it does not bear on the
   claim. Same fields and same exact-quote check as the other relations. The passage stops being a candidate for that
   claim (a model is not asked about it, and the next passage takes its place), and the status comes from what remains.
