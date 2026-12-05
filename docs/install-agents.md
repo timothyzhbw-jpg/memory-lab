@@ -17,7 +17,7 @@ cd memory-lab
 source .venv/bin/activate
 ```
 
-`./scripts/setup-local.sh` installs the four packages into `.venv` and runs the tests ([local-setup.md](local-setup.md)). The agent finds `memfalsify`, `orgmemory` and `memlab-mcp` through the `PATH` of the shell it starts in, so start `claude`, `codex`, `agy` or `dsh` from a shell where the virtualenv is active. Check with `memlab-mcp --help` and `memfalsify --help`.
+`./scripts/setup-local.sh` installs the four packages into `.venv` and runs the tests ([local-setup.md](local-setup.md)). The agent finds `memfalsify`, `orgmemory` and `memlab-mcp` through the `PATH` of the shell it starts in, so start `claude`, `codex`, `agy` or `dsh` from a shell where the virtualenv is active. For `agy` and `dsh` that is unchecked: their trials ran no skill command, and the server entries below name `memlab-mcp` by its absolute path. Check with `memlab-mcp --help` and `memfalsify --help`.
 
 ## 2. Claude Code: install the plugin
 
@@ -128,14 +128,14 @@ To register the server for one project, write `.agents/mcp_config.json` at the p
 
 Antigravity 1.5.24 starts the server in the folder where `agy` was started, so start `agy` at the project root and `.` is the project. The documentation that ships with 1.5.21 does not list this file, so this route was checked on 1.5.24 only. `agy mcp list` does not show servers from it.
 
-To register it for every project, in your user configuration `~/.gemini/config/mcp_config.json`:
+To make it available in every `agy` session, in your user configuration `~/.gemini/config/mcp_config.json` (it still reads the one `--root`):
 
 ```bash
 agy mcp add memlab -- /absolute/path/to/memory-lab/.venv/bin/memlab-mcp --root /absolute/path/to/project
 agy mcp list
 ```
 
-Flags such as `-e KEY=value` go before the name, and the `--` passes `--root` to `memlab-mcp`. Antigravity documents no placeholder for the project directory, so `--root` is one absolute path. `agy mcp remove memlab` removes the entry. Both commands rewrite the whole file with its keys sorted, so keep a copy if you need it byte for byte. Leave out `--allow-model-verifiers` unless you want `memfalsify_audit` and `memfalsify_diff` to send memory and evidence text to external APIs.
+Flags such as `-e KEY=value` go before the name, and the `--` passes `--root` to `memlab-mcp`. Antigravity documents no placeholder for the project directory, so `--root` is one absolute path. `agy mcp remove memlab` removes the entry. Both commands rewrite the file: after an add and a remove in the trial, the other entries came back with their keys sorted, so keep a copy if you need it byte for byte. Register `memlab` in one place, the project file or the user configuration; what Antigravity does with the same name in both was not tested. Leave out `--allow-model-verifiers` unless you want `memfalsify_audit` and `memfalsify_diff` to send memory and evidence text to external APIs.
 
 Antigravity calls the tools through its built-in `call_mcp_tool` and reads the resources with `list_resources` and `read_resource`. Whether it offers the server's three prompts was not checked.
 
@@ -147,13 +147,13 @@ cd /absolute/path/to/project && agy -p 'Call the memfalsify_claims tool of the M
 
 Nothing is saved, but an `allow` list given with `--settings` replaces your saved `allow` rules for that run. With this rule the call returned the claims in the trial, through the user configuration and through the project file alike. Approval in the interactive terminal UI was not tested.
 
-Each `agy -p` run with a prompt uses your own Antigravity quota: the weekly limit for Gemini models of the Google account `agy` is signed in with. One such run in the trial took about 20,000 tokens. `agy -p "/skills"` makes no model call.
+Each `agy -p` run with a prompt is billed to you. With the default Google sign-in it uses your own Antigravity quota: the weekly limit for Gemini models of the account `agy` is signed in with. If `useG1Credits` is on in your settings, runs past that limit spend AI credits, and with `modelProvider` set to `gemini` they bill your `GEMINI_API_KEY`. One such run in the trial took about 20,000 tokens. `agy -p "/skills"` makes no model call.
 
 The Claude Code plugin does not load in Antigravity. `agy plugin validate .claude-plugin/marketplace.json` rejects the marketplace, because Antigravity wants an object as the plugin source, not the path `./skills`. `agy plugin validate skills/.claude-plugin/plugin.json` finds no Antigravity manifest and says `agy plugin install` would convert the plugin. That conversion was not tested, and Antigravity has nothing that fills in the plugin's `${CLAUDE_PROJECT_DIR}`. Use the steps above.
 
 ## 5. DeepSeek Harness: copy the skills, add the server with a patch
 
-These steps were checked with DeepSeek Harness (`dsh`) 0.2.1-rc.2 and its headless profile. No model key was set up for the trial, so the runs used a scripted local stand-in for the model endpoint. dsh loaded the skill, started the server and returned real tool results, but how a DeepSeek model chooses and uses the tools was not tested.
+These steps were checked with DeepSeek Harness (`dsh`) 0.2.1-rc.2 and its headless profile. No model key was set up for the trial, so the runs used a scripted local stand-in for the model endpoint. dsh loaded the skill, started the server and returned real tool results, but how a DeepSeek model chooses and uses the tools was not tested. A new `npm install -g @deepseek-ai/dsh` gets a newer release (0.2.2-rc.5 in December 2026), which adds an MCP manager to the web app; the patch below is expected to keep working there, but that was not tested.
 
 dsh reads skills from `.dsh/skills/` and `.agents/skills/` at the project root (the nearest folder that holds `.git`), and from `~/.dsh/skills/` and `~/.agents/skills/`. The copies from step 3 serve dsh too. For one project:
 
@@ -164,7 +164,7 @@ cp -R skills/memfalsify skills/orgmemory /absolute/path/to/project/.agents/skill
 
 A copy in `.dsh/skills/` wins over one with the same name in `.agents/skills/`. dsh lists the skills to the model and loads one through its `skill` tool. It skips `.claude/skills/`. dsh plugins are npm packages, so use the copies above and the patch below in place of the Claude Code plugin.
 
-dsh has no command and no project file for MCP servers. A server is an entry in a patch file, a YAML list that dsh applies over a profile. Save this as `memlab.patch.yml`:
+dsh 0.2.1-rc.2 has no command and no project file for MCP servers. A server is an entry in a patch file, a YAML list that dsh applies over a profile. Save this as `memlab.patch.yml`:
 
 ```yaml
 - insert:
@@ -186,13 +186,13 @@ cd /absolute/path/to/project && dsh --profile headless --patch /absolute/path/to
 cd /absolute/path/to/project && DSH_TELEMETRY_DISABLED=1 dsh --profile headless --patch /absolute/path/to/memlab.patch.yml "List the claims in MEMORY.md with the memlab tools."
 ```
 
-`--dump-config` prints the whole composed configuration; `grep` counts the server entries, and `1` means the patch added the server. `--patch` comes before the task, can be repeated and is never saved. `--json` prints the run as events instead of the final answer, and `DSH_TELEMETRY_DISABLED=1` turns dsh's telemetry off. The tools appear as `mcp__memlab__<tool>`, for example `mcp__memlab__memfalsify_audit`, and the server's instructions are added to the system prompt. MCP calls ran with no approval step, under the default `workspace-write` preset and under `DSH_PERMISSION_MODE=read-only`. dsh 0.2.1-rc.2 has no support for MCP prompts, so `audit_memory`, `review_memory_changes` and `explain_status` are missing; the resources are read through its `list_mcp_resources` and `read_mcp_resource` tools.
+`--dump-config` prints the whole composed configuration; `grep` counts the server entries, and `1` means the patch added the server. `--patch` comes before the task, can be repeated and is never saved. `--json` prints the run as events instead of the final answer, and `DSH_TELEMETRY_DISABLED=1` turns dsh's telemetry off. The tools appear as `mcp__memlab__<tool>`, for example `mcp__memlab__memfalsify_audit`, and the server's instructions are added to the system prompt. MCP calls ran with no approval step, under the default `workspace-write` preset and under `DSH_PERMISSION_MODE=read-only`. Those presets confine dsh's own tools, not the server: the MCP client starts it outside dsh's sandbox, and memlab-mcp itself only reads. dsh 0.2.1-rc.2 has no support for MCP prompts, so `audit_memory`, `review_memory_changes` and `explain_status` are missing; the resources are read through its `list_mcp_resources` and `read_mcp_resource` tools.
 
-To keep the server, add the same entry to the list in `~/.dsh/profiles/headless/cordis.patch.yml` (the headless profile only; the first headless run creates the file as `[]`) or in `~/.dsh/cordis.patch.yml` (every profile). Add it to what is there rather than replacing the file. dsh 0.2.1-rc.2 has no placeholder for the project directory, so `--root` is one absolute path.
+To keep the server, add the same entry to the list in `~/.dsh/profiles/headless/cordis.patch.yml` (the headless profile only; the check above or the first headless run creates the file, holding comments and `[]`) or in `~/.dsh/cordis.patch.yml` (every profile). Add it to what is there rather than replacing the file. dsh 0.2.1-rc.2 has no placeholder for the project directory, so `--root` is one absolute path.
 
-dsh starts the server with its own environment minus the `DSH_*` variables and every variable whose name contains `KEY`, `PASSWORD`, `SECRET` or `TOKEN`. Leave out `--allow-model-verifiers` unless you want `memfalsify_audit` and `memfalsify_diff` to send memory and evidence text to external APIs. If you add it, list each key the verifier reads under `env:` in the entry. That comes from the dsh source and was not tried.
+dsh starts the server with its own environment minus the `DSH_*` variables and every variable whose name contains `KEY`, `PASSWORD`, `SECRET` or `TOKEN`. Leave out `--allow-model-verifiers` unless you want `memfalsify_audit` and `memfalsify_diff` to send memory and evidence text to external APIs. If you add it, pass each key the verifier reads in an `env:` mapping under the entry's `config`, with a line such as `ANTHROPIC_API_KEY: !!js process.env.ANTHROPIC_API_KEY`: dsh evaluates the expression, so the key stays in your environment and out of the file. That comes from the dsh source and was not tried.
 
-A headless run calls DeepSeek's API with `DEEPSEEK_API_KEY` from the environment, from `.env` in the folder you start in, or from `~/.dsh/.env`, and spends the DeepSeek credits of the account that owns the key. Each new session also makes one small extra request for its title. Without a key the run exits 1 with `MISSING_CREDENTIAL`. The trial did not try the DeepSeek account sign-in that dsh's web profile uses; the headless profile ignores it unless a patch turns it back on.
+A headless run calls DeepSeek's API with `DEEPSEEK_API_KEY` from the environment, from `.env` in the folder you start in, or from `~/.dsh/.env`, and draws on the balance of the DeepSeek account that owns the key. Each new session also makes one small extra request for its title. Without a key the run exits 1 with `MISSING_CREDENTIAL`. The trial did not try the DeepSeek account sign-in that dsh's web profile uses; the headless profile ignores it unless a patch turns it back on.
 
 ## Sources
 
