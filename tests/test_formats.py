@@ -41,6 +41,9 @@ def formats(tmp_path):
     (".agents/AGENTS.md", "antigravity-md"), ("pkg/.agents/GEMINI.md", "antigravity-md"),
     (".agents/rules/ts.md", "antigravity-rule"), ("pkg/.agent/rules/py.md", "antigravity-rule"),
     (".agents/rules/AGENTS.md", "antigravity-rule"),  # a rule file, whatever its name
+    (".claude/rules/AGENTS.local.md", "claude-rule"), (".claude/rules/CLAUDE.md", "claude-rule"),
+    (".windsurf/rules/AGENTS.md", "windsurf-rule"), (".devin/rules/GEMINI.md", "windsurf-rule"),
+    (".claude/rules/py.instructions.md", "claude-rule"),  # the folder decides, not the name
     ("AGENTS.local.md", "agents-local-md"), ("pkg/AGENTS.local.md", "agents-local-md"),
     # Plain Markdown: memory files, look-alikes and a .md file Cursor ignores in .cursor/rules.
     ("MEMORY.md", "markdown"), ("docs/rules/x.md", "markdown"), ("claude.md", "markdown"),
@@ -145,14 +148,16 @@ def test_each_format_is_split_into_located_claims(relative, expected, metadata):
 
 
 def test_antigravity_agents_md_keeps_description_and_summary(tmp_path):
-    """Antigravity 1.5.23 and later read an optional description (or summary) in .agents/AGENTS.md and GEMINI.md."""
+    """Antigravity 1.5.23 and later read an optional description (or summary) in every standalone AGENTS.md and
+    GEMINI.md. The fields are kept in the .agents/ copies only: Codex and Gemini CLI document no frontmatter."""
     for name, field in [("AGENTS.md", "description"), ("GEMINI.md", "summary")]:
-        path = tmp_path / ".agents" / name
-        path.parent.mkdir(exist_ok=True)
-        write_text_exact(path, f"---\n{field}: Fixture conventions\n---\n\n- The cache uses Redis.\n")
-        claims, _ = parse_memory(path, follow_links=False)
-        assert [(c.location, c.text, c.metadata) for c in claims] == [
-            (f"{name}:5", "The cache uses Redis.", {field: "Fixture conventions"})]
+        for folder, metadata in [(".agents", {field: "Fixture conventions"}), ("pkg", {})]:
+            path = tmp_path / folder / name
+            path.parent.mkdir(exist_ok=True)
+            write_text_exact(path, f"---\n{field}: Fixture conventions\n---\n\n- The cache uses Redis.\n")
+            claims, _ = parse_memory(path, follow_links=False)
+            assert [(c.location, c.text, c.metadata) for c in claims] == [
+                (f"{name}:5", "The cache uses Redis.", metadata)]
 
 
 def test_imports_are_followed_like_links():

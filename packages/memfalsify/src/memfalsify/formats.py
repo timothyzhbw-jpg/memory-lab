@@ -22,10 +22,12 @@ Checked in December 2026 against Antigravity CLI (``agy``) 1.5.21 (its documenta
 with and its changelog) and 1.5.24 (a trial run), and DeepSeek Harness (``dsh``) 0.2.1-rc.2 (its documentation, its
 source and a trial run against a scripted stand-in for the model):
 
-- Antigravity (``.agents/AGENTS.md`` and ``.agents/GEMINI.md``, which since 1.5.23, per its changelog, may carry
-  ``description`` or ``summary``; ``.agents/rules/*.md`` and legacy ``.agent/rules/*.md`` with ``trigger``,
-  ``description``, ``globs``, or ``glob`` in place of ``globs``; ``@[label](path)`` includes. It also reads
-  ``AGENTS.md`` and ``GEMINI.md``, not ``CLAUDE.md``): https://antigravity.google/docs/rules. The 1.5.24 trial loaded
+- Antigravity (``.agents/AGENTS.md`` and ``.agents/GEMINI.md``; ``.agents/rules/*.md`` and legacy
+  ``.agent/rules/*.md`` with ``trigger``, ``description``, ``globs``, or ``glob`` in place of ``globs``;
+  ``@[label](path)`` includes. It also reads ``AGENTS.md`` and ``GEMINI.md``, not ``CLAUDE.md``. Since 1.5.23, per
+  its changelog, every standalone ``AGENTS.md`` or ``GEMINI.md`` may carry ``description`` or ``summary``; those
+  fields are kept for the ``.agents/`` copies only, because Codex and Gemini CLI document no frontmatter for
+  ``AGENTS.md`` and ``GEMINI.md``): https://antigravity.google/docs/rules. The 1.5.24 trial loaded
   ``AGENTS.md``, ``GEMINI.md``, ``.agents/AGENTS.md`` and a ``.agents/rules`` file with ``trigger: always_on``;
   ``.agents/GEMINI.md`` and ``.agent/rules`` rest on the documentation. Antigravity skips a rule file whose
   ``trigger`` is missing or invalid, and its CLI never loads a ``manual`` one; such files are still taken here.
@@ -90,22 +92,22 @@ def detect(path: str | PurePath) -> MemoryFormat:
     if not parts:
         return MARKDOWN
     name, directories = parts[-1], parts[:-1]
-    # Antigravity's folders come first: their files are also named AGENTS.md or GEMINI.md.
+    # Agent folders come before names: a file in them may also be called AGENTS.md, CLAUDE.md or GEMINI.md.
     if name in ("AGENTS.md", "GEMINI.md") and directories[-1:] == (".agents",):
         return ANTIGRAVITY_MD
-    if name.endswith(".md") and (_under(directories, ".agents", "rules") or _under(directories, ".agent", "rules")):
-        return ANTIGRAVITY_RULE
+    if name.endswith(".md"):
+        if _under(directories, ".agents", "rules") or _under(directories, ".agent", "rules"):
+            return ANTIGRAVITY_RULE
+        if _under(directories, ".claude", "rules"):
+            return CLAUDE_RULE
+        if _under(directories, ".windsurf", "rules") or _under(directories, ".devin", "rules"):
+            return WINDSURF_RULE
     if name in NAMES:
         return NAMES[name]
     if name.endswith(".instructions.md"):
         return COPILOT_PATH
     if name.endswith(".mdc"):
         return CURSOR_RULE
-    if name.endswith(".md"):
-        if _under(directories, ".claude", "rules"):
-            return CLAUDE_RULE
-        if _under(directories, ".windsurf", "rules") or _under(directories, ".devin", "rules"):
-            return WINDSURF_RULE
     return MARKDOWN
 
 
