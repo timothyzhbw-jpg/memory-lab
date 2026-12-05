@@ -3,7 +3,8 @@
 The files are what ``discover`` lists plus a top-level ``MEMORY.md``. The evidence is scanned once and follows the
 web page's rules: ``scan``'s skips, Memory Lab's own files left out, and each file's evidence
 holding everything but that file and the files it links to. So agent files count as evidence for each other,
-which is how two files that disagree show up.
+which is how two files that disagree show up. Each file, and each file it links to or imports, is read only when
+the input policy memlab-mcp applies accepts it against the directory (see ``memory.policy_for``).
 
 Claims and reviews are shared across the files. A claim stated in several files is reported once, under the first
 file (in path order) that states it, and lists the others in its ``duplicate`` issue; a linked file's claims are
@@ -18,12 +19,12 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from memcore import EvidenceError
-from memcore.paths import InputPathError, input_path
+from memcore.paths import NOT_MARKDOWN, InputPathError, input_path, markdown_name
 
 from .audit import NOTHING_LEFT, SEVERITY, AuditReport, AuditSet, _ConflictIndex, add_missing_references, judge_passages
 from .corpus import Passage, Skipped, _matches, out_of_collection, scan
 from .discover import discover
-from .memory import Claim, parse_memory
+from .memory import Claim, parse_memory_within
 from .ownfiles import DECISION_LOG, GENERATED, REVIEWS, own_files
 from .verify import LexicalVerifier, Verifier
 
@@ -38,23 +39,18 @@ def select_memories(directory: Path, exclude: Iterable[str] = ()) -> tuple[list[
     """(POSIX paths relative to ``directory`` in path order, what the search passed over).
 
     Every file ``discover`` lists, once each, plus ``MEMORY.md`` at the top of ``directory``. ``exclude`` globs,
-    relative to ``directory``, leave files out. A listed file is passed over when the policy memlab-mcp and memlab-ui
-    apply refuses it against ``directory``: ``parse_memory`` confines a file only to its own folder, so
-    ``.agents/AGENTS.md`` linked to ``.agents/mcp_config.json`` would otherwise be read as instructions."""
+    relative to ``directory``, leave files out. Discovery already passes over a file the policy memlab-mcp and
+    memlab-ui apply refuses against ``directory``, such as ``.agents/AGENTS.md`` linked to
+    ``.agents/mcp_config.json``."""
     found = discover(directory, exclude=exclude)
     root = Path(directory).resolve()
-    chosen, passed_over = [], list(found.skipped)
-    for name in found.distinct:
-        try:
-            input_path(root, root / name, instructions=True)
-        except InputPathError as exc:
-            passed_over.append(Skipped(path=name, reason=f"{exc}"))
-        else:
-            chosen.append(name)
+    chosen, passed_over = list(found.distinct), list(found.skipped)
     # The exact name, even on a case-insensitive filesystem, as discovery does.
     if MEMORY_NAME in os.listdir(root) and not _matches(MEMORY_NAME, found.excluded):
         try:
-            resolved = input_path(root, root / MEMORY_NAME)
+            resolved = input_path(root, root / MEMORY_NAME)  # no instruction file in a hidden folder either
+            if not markdown_name(resolved.name):
+                raise InputPathError(NOT_MARKDOWN)
         except InputPathError as exc:
             passed_over.append(Skipped(path=MEMORY_NAME, reason=f"{exc}"))
         else:
@@ -156,7 +152,7 @@ def audit_directory(directory: Path = Path("."), evidence_root: Path | None = No
         prefix = PurePosixPath(name).parent
         skipped: list[Skipped] = []
         try:
-            claims, files = parse_memory(directory / name, follow_links=follow_links, skipped=skipped)
+            claims, files = parse_memory_within(directory / name, directory, follow_links, skipped=skipped)
         except (ValueError, OSError) as exc:
             raise ValueError(f"cannot read {name} ({exc}); leave it out with --exclude") from exc
         parsed.append((name, [_in_directory(prefix, claim) for claim in claims]))

@@ -119,7 +119,9 @@ workspace, instead of a fixed list:
   relative to the workspace, which are the same paths as for evidence when `evidence` is `.` (the default).
   Exclude fixtures, examples and vendored code, whose instruction files are not yours.
 - Discovery skips other hidden directories, `node_modules/`, `__pycache__/`, `venv/` and nested git
-  repositories (submodules), and only follows a symlink to a regular file inside the workspace. A file
+  repositories (submodules), and only follows a symlink to a regular file inside the workspace that the input
+  path policy accepts. An agent file linked to a file beside it that is no instruction file, such as
+  `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, is skipped with a warning. A file
   reachable under two names, such as a `CLAUDE.md` symlinked to `AGENTS.md`, is audited once. If the filesystem
   reports no file index, both names are audited.
 - No file found is a notice and success, as with named files that do not exist. A directory that cannot be

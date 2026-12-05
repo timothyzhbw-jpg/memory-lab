@@ -303,15 +303,58 @@ def _parse_file(root: Path, path: Path, display: str) -> tuple[list[Claim], list
     return parse_text(text, display, detect(path))
 
 
+class Policy:
+    """A directory audit's check of a memory file and the files it links to: memlab's input policy
+    (``memcore.paths.input_path`` with ``instructions=True``) from the audited directory, as memlab-mcp checks every
+    read against its workspace. ``root`` is that directory, resolved, and ``folder`` the memory file's folder below it.
+    See ``policy_for``."""
+
+    def __init__(self, root: Path, folder: Path):
+        self.root, self.folder = root, folder
+
+    def check(self, relative: str) -> Path:
+        """``input_path`` for a file named relative to the memory file's folder: the path as named, then where it
+        leads. Raises ``InputPathError``."""
+        return input_path(self.root, self.folder / relative, instructions=True)
+
+
+def policy_for(memory_file: Path, directory: Path) -> Policy:
+    """The check of a memory file that a directory audit chose in ``directory``. ``InputPathError`` when the file
+    itself is refused.
+
+    Parsing confines a file and its links to the file's folder, where that folder's own name cannot be seen: from
+    inside ``.agents/``, a link to ``notes.md`` is a plain file. From the directory it is a file in a hidden folder that
+    is no instruction file, which memlab-mcp refuses too."""
+    base = Path(directory).absolute()
+    root = base.resolve()  # as discovery resolves it: ``link/..`` is the parent of where ``link`` leads
+    try:
+        relative = Path(memory_file).absolute().relative_to(base)
+    except ValueError:
+        raise InputPathError("path escapes root") from None
+    input_path(root, root / relative, instructions=True)
+    return Policy(root, root / relative.parent)
+
+
 def parse_memory(memory_file: Path, follow_links: bool = True, *,
                  skipped: list[Skipped] | None = None) -> tuple[list[Claim], list[Path]]:
     """Return (claims, files read). Links and ``@file.md`` imports are followed one level deep and never
-    outside the memory directory."""
+    outside the memory directory. A file named like Markdown that is a symlink to a file that is not Markdown,
+    such as ``AGENTS.md -> mcp_config.json``, is never read (``memcore.paths.NOT_MARKDOWN``)."""
+    return parse_memory_within(memory_file, None, follow_links, skipped=skipped)
+
+
+def parse_memory_within(memory_file: Path, directory: Path | None, follow_links: bool = True, *,
+                        skipped: list[Skipped] | None = None) -> tuple[list[Claim], list[Path]]:
+    """``parse_memory``, with the file and every file it links to also checked against ``directory`` when one is
+    given (see ``policy_for``): what a directory audit reads. memlab-mcp checks reads against its workspace too, but
+    where a link leads only, so the directory audit is the stricter of the two."""
     # Choose the root BEFORE resolving the file: AGENTS.md -> .git/config is not a .git-rooted memory.
     original = Path(memory_file).absolute()
     root = original.parent.resolve()
     walked = root / original.name
     try:
+        # The directory's check first, so a refusal gives the reason memlab-mcp gives.
+        policy = policy_for(original, directory) if directory is not None else None
         memory_file = input_path(root, walked, instructions=True)
         claims, links = _parse_file(root, memory_file, original.name)
     except InputPathError as exc:
@@ -326,6 +369,8 @@ def parse_memory(memory_file: Path, follow_links: bool = True, *,
             try:
                 if Path(target).is_absolute():
                     raise InputPathError("path escapes memory directory")
+                if policy is not None:
+                    policy.check(target)
                 path = input_path(root, root / target, instructions=True)
             except InputPathError as exc:
                 if skipped is not None:

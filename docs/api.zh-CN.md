@@ -298,7 +298,7 @@ walk_files(path: Path, onerror: Callable[[OSError], None] | None=None) -> Iterat
 | `memfalsify.load_reviews` | 根据记忆 ID 映射验证人工审核记录及其逐字引用；传入 skipped= 时，被输入路径策略排除的审核证据记录到该列表而不是抛出异常，记忆或引文已不在的排除记录也一样。 |
 | `memfalsify.memory_diff` | 比较 base 与 head、工作区，或 staged=True 时的 git 暂存区，只用当前证据审计新增或修改的记忆。 |
 | `memfalsify.memory_history` | 沿 HEAD 第一父提交链溯源记忆；max_commits 默认 100。 |
-| `memfalsify.parse_memory` | 返回（去重后的记忆、已读文件）；follow_links=True 跟随记忆目录内的本地 Markdown 链接。传入 skipped= 时，被输入路径策略排除的记忆文件或链接文件记录到该列表而不读取。 |
+| `memfalsify.parse_memory` | 返回（去重后的记忆、已读文件）；follow_links=True 跟随记忆目录内的本地 Markdown 链接。名字像 Markdown、实际却是指向非 Markdown 文件的符号链接（例如 `AGENTS.md -> mcp_config.json`）会被输入路径策略排除（`memcore.paths.NOT_MARKDOWN`）。传入 skipped= 时，被输入路径策略排除的记忆文件或链接文件记录到该列表而不读取。 |
 | `memfalsify.parse_text` | 解析给定文本与显示路径，返回（记忆、链接目标和 @file.md 导入），不读取文件；跳过 frontmatter，fmt（默认普通 Markdown）决定保留哪些元数据字段。 |
 | `memfalsify.resolve_commit` | 在仓库目录内将经过验证的修订解析为提交 ID。 |
 | `memfalsify.rollback_patch` | 生成恢复 to 修订中记忆措辞的补丁；接受旧 ID 或当前 ID。 |

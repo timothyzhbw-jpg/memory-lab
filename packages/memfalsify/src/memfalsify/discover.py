@@ -2,7 +2,10 @@
 
 Discovery reads directory listings only, never file contents. The locations searched are the ones each agent
 documents (see ``formats`` for the sources). Unreadable directories fail the search rather than silently
-hiding files; symlinks are listed only when they lead to a regular file inside the searched directory.
+hiding files; symlinks are listed only when they lead to a regular file inside the searched directory. Every
+file listed passes the input policy memlab-mcp and memlab-ui apply (``memcore.paths.input_path`` with
+``instructions=True``) against that directory, so a link such as ``.agents/AGENTS.md -> mcp_config.json``, which
+leads to a file in a hidden folder that is no instruction file, is skipped with the policy's reason.
 """
 from __future__ import annotations
 
@@ -13,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from memcore.paths import SKIP_DIRS
+from memcore.paths import SKIP_DIRS, InputPathError, input_path
 from memcore.reading import walk_files
 
 from . import __version__
@@ -130,10 +133,16 @@ def discover(directory: Path, exclude: Iterable[str] = ()) -> Discovery:
             return
         if not resolved.is_relative_to(root):
             skip(relative, "symlink leads outside the searched directory")
-        elif not resolved.is_file():
+            return
+        if not resolved.is_file():
             skip(relative, "not a regular file")
-        else:
-            found[name] = path
+            return
+        try:
+            input_path(root, path, instructions=True)
+        except InputPathError as exc:
+            skip(relative, str(exc))
+            return
+        found[name] = path
 
     def search(here: Path, relative: PurePosixPath, parts: tuple[str, ...], names: tuple[str, ...],
                suffix: str | None, recurse: bool) -> None:

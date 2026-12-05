@@ -207,15 +207,35 @@ Release 0.5 contains:
   link it is followed only inside the file's folder. Antigravity starts an include's path at the rule file's folder, so
   an include in `.agents/rules/` that reaches a repository document goes up out of that folder, such as
   `@[guide](../../docs/guide.md)`; memfalsify lists it as skipped, not followed.
-- memfalsify: a plain `memfalsify audit` (no MEMORY argument) read an agent file linked to another file in its folder
-  that is no instruction file, and printed that file's lines as claims: `.claude/CLAUDE.md` linked to
-  `.claude/settings.local.json`, or `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, which can hold `env`
-  values. Parsing confines a file only to its own folder. The directory audit now also checks each discovered file
-  against the directory, as memlab-mcp, memlab-ui and the Action's `memory: auto` already did for these files, and lists
-  a file it refuses under "Not searched for memory files" (`not_searched` in JSON) as `hidden component in resolved
-  path`. Files that are not links are audited as before. Two cases are still confined to their own folder only: a file
-  named on the command line, and a file that a chosen file links to or imports (memlab-mcp checks those against the
-  workspace, and the Action does not follow links).
+- memfalsify, memlab-core: an agent file in a hidden folder could lead to a file beside it that is no instruction file,
+  and that file's lines, `env` values included, were printed as claims: `.agents/AGENTS.md` linked to
+  `.agents/mcp_config.json`, `.claude/CLAUDE.md` linked to `.claude/settings.local.json`, or an agent file linking
+  `notes.md` where `notes.md` is such a link. Parsing confines a file to its own folder, where that folder's own name
+  cannot be seen. Two rules close this:
+  - memlab-core's input policy (`memcore.paths.input_path` with `instructions=True`) refuses a file named like Markdown
+    (`.md`, `.mdc`, `.markdown`, `.mdx`), `.cursorrules` or `.windsurfrules` that is a symlink to a file that is not, as
+    `symlink leads to a file that is not Markdown`, from whatever root it checks. Every reader of memory files uses it: `audit`, `claims`, `diff`,
+    `history`, `rollback` and the pre-commit hooks for a named file and its links, discovery, memlab-mcp, memlab-ui and
+    the Action. Evidence scans keep their own rules.
+  - `discover` checks each file against the searched directory, as memlab-mcp checks reads against its workspace, and
+    lists a refused one under Skipped with the reason, such as `hidden component in resolved path`. Discovery, a plain
+    `memfalsify audit`, memlab-ui's list of agent files and the Action's `memory: auto` now agree on which agent files
+    they read, and the Action warns about a refused link. A top-level `MEMORY.md` that is a link must lead to Markdown
+    too. A plain `memfalsify audit` also checks each file a chosen file links to or
+    imports against the directory, and lists a refused one under that file's Skipped evidence, such as `memory
+    skipped: hidden component in walked path`.
+
+  A file named on the command line stays confined to its own folder, so a memory kept in a hidden folder, such as
+  `~/.claude/CLAUDE.md` importing `@RTK.md` or `.claude/agent-memory/reviewer/MEMORY.md`, is read as before. Named,
+  `.agents/AGENTS.md`, as the memfalsify skill audits each file `discover` lists, is skipped when it links to
+  `mcp_config.json`, and its link to a `notes.md` that leads to a config is skipped.
+
+  **Behavior change:** in a plain `memfalsify audit`, a file in `.claude/`, `.agents/`, `.github/` or another agent
+  folder no longer follows a link or `@` import to a Markdown file beside it that is no instruction file, such as
+  `@notes.md` in `.claude/CLAUDE.md`. memlab-mcp already refused it; the report lists it as skipped, and naming the
+  file still follows it. A link to a rule file, such as `@rules/style.md`, is followed as before. An instruction file
+  that is a symlink to a file of another kind, such as `.cursorrules` to `rules.txt`, is skipped everywhere: link it to
+  a Markdown file. memlab-ui no longer lists an agent file that leads to a config. The new rule is in memlab-core, released with memfalsify (see Added).
 - memfalsify: a rule file in `.claude/rules/`, `.windsurf/rules/` or `.devin/rules/` named `AGENTS.md`, `CLAUDE.md`,
   `GEMINI.md` or `*.instructions.md` took the format of its name and lost the frontmatter fields of its folder
   (`paths`, or `trigger`, `globs` and `description`). The folder now decides, as it does for `.agents/rules/`.
