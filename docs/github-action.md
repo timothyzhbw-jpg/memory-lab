@@ -2,9 +2,9 @@
 
 The action audits agent instruction files (`CLAUDE.md`, `AGENTS.md`, or with `memory: auto` every Claude Code,
 Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Antigravity and DeepSeek Harness instruction file in the
-repository) against the repository they describe, on every push or pull request. Each instruction is checked against the repository's
-own docs, configs and code comments; the evidence-cited report goes to the job summary. The action is
-read-only: it never edits an instruction file or anything else in the workspace.
+repository) against the repository they describe, on every push or pull request. Each instruction is checked
+against the repository's own docs, configs and code comments; the evidence-cited report goes to the job
+summary. The action is read-only: it never edits an instruction file or anything else in the workspace.
 
 ## What it catches, and what it does not
 
@@ -268,10 +268,9 @@ Always left out without configuration: hidden files and directories (`.git/`, `.
 `node_modules/`, `__pycache__/`, `venv/` and earlier MemFalsify reports, each listed as skipped with a reason,
 and, silently, the instruction files being audited. So Cursor, Copilot, Windsurf, Antigravity and Claude Code
 rule files under `.cursor/`, `.github/`, `.windsurf/`, `.devin/`, `.agents/`, `.agent/` and `.claude/` are never
-evidence, while `CLAUDE.md`,
-`AGENTS.md` and `GEMINI.md` outside hidden directories are. Hidden/skipped components in resolved symlink
-targets are rejected too. Skipped memory inputs also appear in the report's skip list, with reasons prefixed
-by `memory skipped`.
+evidence, while `CLAUDE.md`, `AGENTS.md`, `AGENTS.local.md` and `GEMINI.md` outside hidden directories are.
+Hidden/skipped components in resolved symlink targets are rejected too. Skipped memory inputs also appear in
+the report's skip list, with reasons prefixed by `memory skipped`.
 Media files, files over 2 MB, non-UTF-8 files, broken or cyclic file symlinks and untraversed directory symlinks
 are listed under "Skipped evidence". File symlinks escaping the evidence root are also skipped; inaccessible
 files or directory traversal errors fail the audit. When both `CLAUDE.md` and `AGENTS.md` are audited as distinct

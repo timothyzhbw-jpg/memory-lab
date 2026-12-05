@@ -127,7 +127,7 @@ Every command also takes the instruction files of other coding agents. Each form
 | GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md` | `applyTo`, `excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf (now Devin Desktop) | `.windsurf/rules/*.md`, `.devin/rules/*.md`; legacy `.windsurfrules` | `trigger`, `globs`, `description` |
-| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md` (it also reads `AGENTS.md` and `GEMINI.md`) | `description`, `summary` |
+| Antigravity | `.agents/AGENTS.md`, `.agents/GEMINI.md` (it also reads `AGENTS.md` and `GEMINI.md`; the fields are kept only in the `.agents/` copies) | `description`, `summary` |
 | Antigravity | `.agents/rules/*.md`; legacy `.agent/rules/*.md` | `trigger`, `description`, `globs`, `glob` |
 | DeepSeek Harness | `AGENTS.local.md` (it also reads `AGENTS.md`, `CLAUDE.md` and `CLAUDE.local.md`) | |
 

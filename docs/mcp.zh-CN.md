@@ -161,11 +161,11 @@ codex mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/da
 agy mcp add memlab -- /absolute/path/to/memlab-mcp --root /absolute/path/to/data
 ```
 
-`-e KEY=value` 给服务器设置环境变量。这条命令把服务器写进 `~/.gemini/config/mcp_config.json`，每个 `agy` 会话都会加载它（读的仍是那一个 `--root`），`agy mcp list` 能看到它。`agy mcp add` 和 `agy mcp remove` 会重写这个文件：加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。只给一个项目用的话，Antigravity 1.5.24 还会读取启动 `agy` 的文件夹里的 `.agents/mcp_config.json`。这个文件的写法和技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。在打印模式（`agy -p`）下，Antigravity 没法询问时会直接拒绝 MCP 调用，所以这种运行要加 `--settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'`。这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。用默认的 Google 登录时，这样的运行消耗你的 Antigravity 额度；改为花 AI 点数或记在 API key 上的设置见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。
+`-e KEY=value` 给服务器设置环境变量，这个值会以明文写进该条目。这条命令把服务器写进 `~/.gemini/config/mcp_config.json`，每个 `agy` 会话都会加载它（服务器读的仍是那一个 `--root`），`agy mcp list` 能看到它。`agy mcp add` 和 `agy mcp remove` 会重写这个文件：加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。只给一个项目用的话，Antigravity 1.5.24 还会读取启动 `agy` 的文件夹里的 `.agents/mcp_config.json`。这个文件的写法和技能目录见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。在打印模式（`agy -p`）下，Antigravity 没法询问时会直接拒绝 MCP 调用，所以这种运行要加 `--settings '{"permissions":{"allow":["mcp(memlab/*)"]}}'`。这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。用默认的 Google 登录时，这样的运行消耗你的 Antigravity 额度；改为花 AI 点数或记在 API key 上的设置见 [install-agents.zh-CN.md](install-agents.zh-CN.md)。
 
 ## 注册到 DeepSeek Harness
 
-DeepSeek Harness（`dsh`）是一个编程 Agent，和上面 `--openai-provider` 的 `deepseek` 预设是两回事。用 dsh 0.2.1-rc.2 核对过，这个版本没有注册 MCP 服务器的命令：服务器是补丁文件里的一项；补丁文件是一个 YAML 列表，用 `--patch` 叠加到一次运行上。更新的版本（0.2.2）在 web 应用里加了 MCP 管理器；这个补丁预计在那里照样可用，但没有测试。
+DeepSeek Harness（`dsh`）是一个编程 Agent，和上面 `--openai-provider` 的 `deepseek` 预设是两回事。用 dsh 0.2.1-rc.2 核对过，这个版本没有注册 MCP 服务器的命令：服务器是补丁文件里的一项；补丁文件是一个 YAML 列表，用 `--patch` 叠加到一次运行上。更新的版本（0.2.2-rc.5）在 web 应用里加了 MCP 管理器；这个补丁预计在那里照样可用，但没有测试。
 
 ```yaml
 - insert:

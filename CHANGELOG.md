@@ -35,9 +35,9 @@ Release 0.5 contains:
   (`tests/test_packaging.py` fails until it does).
 - `docs/install-agents.md`, `docs/mcp.md` and their Chinese twins: installing the skills and the `memlab` server into
   Antigravity and DeepSeek Harness. Each step says whether a trial or a check without a model call verified it, with
-  the versions tested, and what was not tested: no DeepSeek model was called, and keeping the dsh patch for every run
-  and passing a verifier's key to dsh were not tried. Also what a run costs: the user's own Antigravity quota (or AI
-  credits or an API key, if set) or DeepSeek balance.
+  the versions tested, and what was not tested: no DeepSeek model was called, keeping the dsh patch for every run was
+  checked only with `--dump-config`, and passing a verifier's key to dsh was not tried. Also what a run costs: the
+  user's own Antigravity quota (or AI credits or an API key, if set) or DeepSeek balance.
 - memfalsify: review relation `unrelated` dismisses a false flag: a person read this passage and it does not bear on the
   claim. Same fields and same exact-quote check as the other relations. The passage stops being a candidate for that
   claim (a model is not asked about it, and the next passage takes its place), and the status comes from what remains.
@@ -204,6 +204,10 @@ Release 0.5 contains:
 
 - memfalsify: Antigravity's `@[label](file.md)` include named a second, broken target (`[label](file.md`). It is now one
   local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is.
+- memfalsify: a rule file in `.claude/rules/`, `.windsurf/rules/` or `.devin/rules/` named `AGENTS.md`, `CLAUDE.md`,
+  `GEMINI.md` or `*.instructions.md` took the format of its name and lost the frontmatter fields of its folder
+  (`paths`, or `trigger`, `globs` and `description`). The folder now decides, as it does for `.agents/rules/`.
+- memfalsify: `discover` lists a symlinked `.claude/` or `.agents/` folder as skipped once, not once per rule location.
 - memfalsify: several inputs took time, and one took memory, in proportion to the square of their length, in a memory
   file or in evidence: one key bound many times, `key:` followed by a long run of spaces, many negation words in one
   passage, a line of spaces holding a pipe, many short sentences in emphasis in one block, and long runs of `__`, `**`,

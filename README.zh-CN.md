@@ -123,7 +123,7 @@ memfalsify audit MEMORY.md --evidence evidence --as-of 2026-10-10
 | GitHub Copilot | `.github/copilot-instructions.md`、`.github/instructions/**/*.instructions.md` | `applyTo`、`excludeAgent` |
 | Gemini CLI | `GEMINI.md` | |
 | Windsurf（现名 Devin Desktop） | `.windsurf/rules/*.md`、`.devin/rules/*.md`；旧式的 `.windsurfrules` | `trigger`、`globs`、`description` |
-| Antigravity | `.agents/AGENTS.md`、`.agents/GEMINI.md`（它也读 `AGENTS.md` 和 `GEMINI.md`） | `description`、`summary` |
+| Antigravity | `.agents/AGENTS.md`、`.agents/GEMINI.md`（它也读 `AGENTS.md` 和 `GEMINI.md`；这些字段只在 `.agents/` 里的副本中保留） | `description`、`summary` |
 | Antigravity | `.agents/rules/*.md`；旧式的 `.agent/rules/*.md` | `trigger`、`description`、`globs`、`glob` |
 | DeepSeek Harness | `AGENTS.local.md`（它也读 `AGENTS.md`、`CLAUDE.md` 和 `CLAUDE.local.md`） | |
 

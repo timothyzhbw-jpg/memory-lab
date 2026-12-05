@@ -128,16 +128,16 @@ cd /absolute/path/to/project && agy -p "/skills" --output-format json
 
 Antigravity 1.5.24 在启动 `agy` 的那个文件夹里启动服务器，所以在项目根目录启动 `agy`，`.` 就是项目。1.5.21 自带的文档没有列出这个文件，所以这条路只在 1.5.24 上核对过。`agy mcp list` 不显示这个文件里的服务器。
 
-想让每个 `agy` 会话都能用，就写进用户配置 `~/.gemini/config/mcp_config.json`（它读的仍是那一个 `--root`）：
+想让每个 `agy` 会话都能用，就写进用户配置 `~/.gemini/config/mcp_config.json`（服务器读的仍是那一个 `--root`）：
 
 ```bash
 agy mcp add memlab -- /absolute/path/to/memory-lab/.venv/bin/memlab-mcp --root /absolute/path/to/project
 agy mcp list
 ```
 
-`-e KEY=value` 这类旗标要写在名字前面，`--` 让 `--root` 传给 `memlab-mcp`。Antigravity 没有文档化的项目目录占位符，所以 `--root` 是一个绝对路径。`agy mcp remove memlab` 删除这一项。这两条命令都会重写这个文件：试运行里加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。`memlab` 只在一处注册，项目文件或用户配置二选一；两处都有同名服务器时 Antigravity 怎么处理，没有测试。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。
+`-e KEY=value` 这类旗标要写在名字前面，`--` 让 `--root` 传给 `memlab-mcp`。`-e` 会把值以明文存进 `~/.gemini/config/mcp_config.json`；写在 `.agents/mcp_config.json` 里的 `env` 值放在项目里，可能被一起提交。Antigravity 没有文档化的项目目录占位符，所以 `--root` 是一个绝对路径。`agy mcp remove memlab` 删除这一项。这两条命令都会重写这个文件：试运行里加一次、删一次之后，其他条目的键变成了按名字排序，需要逐字节保留原文件的话先备份。`memlab` 只在一处注册，项目文件或用户配置二选一；两处都有同名服务器时 Antigravity 怎么处理，没有测试。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。
 
-Antigravity 通过内置的 `call_mcp_tool` 调用这些工具，用 `list_resources` 和 `read_resource` 读取资源。它会不会提供服务器的三个提示词，没有核对。
+Antigravity 通过内置的 `call_mcp_tool` 调用这些工具，用 `list_resources` 和 `read_resource` 读取资源。它会不会提供服务器的三个提示词，没有核对。无论用哪个文件注册，它都会把服务器的工具列表和说明（里面写着服务器根目录）缓存在 `~/.gemini/antigravity-cli/mcp/memlab/`；`agy mcp remove` 不会删掉这个文件夹，可以手动删除。每次调用模型的运行还会在 `~/.gemini/antigravity-cli/conversations/` 留下一份对话记录，工具结果也在里面。
 
 在打印模式（`agy -p`）下，Antigravity 没法在调用 MCP 前询问你，于是直接拒绝：运行以退出码 0 结束，回答为空，这次调用列在 `denied_actions` 里，stderr 上有一条提示。用 `--settings` 只为这一次运行放行这个服务器：
 
@@ -147,7 +147,7 @@ cd /absolute/path/to/project && agy -p 'Call the memfalsify_claims tool of the M
 
 这不会保存任何设置，但 `--settings` 里给出的 `allow` 列表会在这次运行中取代你保存的 `allow` 规则。试运行时，加上这条规则后调用返回了记忆条目，用户配置和项目文件两种注册方式都一样。交互式终端界面里的批准流程没有测试。
 
-每次带提示词的 `agy -p` 运行都算在你自己头上。用默认的 Google 登录时，消耗的是你自己的 Antigravity 额度，也就是 `agy` 所登录账号每周的 Gemini 模型限额。如果设置里打开了 `useG1Credits`，超出限额的运行会花 AI 点数；`modelProvider` 设为 `gemini` 时，费用记在你的 `GEMINI_API_KEY` 上。试运行里一次这样的运行用了大约 20,000 个 token。`agy -p "/skills"` 不调用模型。
+每次带提示词的 `agy -p` 运行都要消耗你自己的额度或费用。用默认的 Google 登录时，计入 `agy` 所登录账号每周的 Gemini 模型限额；如果设置里打开了 `useG1Credits`，超出限额的运行会花 AI 点数。`modelProvider` 设为 `gemini` 时，改为向你的 `GEMINI_API_KEY` 计费。试运行里一次这样的运行用了大约 20,000 个 token。`agy -p "/skills"` 不调用模型。
 
 Claude Code 插件在 Antigravity 里加载不了。`agy plugin validate .claude-plugin/marketplace.json` 拒绝这个插件市场，因为 Antigravity 要求插件来源是一个对象，这里写的却是路径 `./skills`。`agy plugin validate skills/.claude-plugin/plugin.json` 找不到 Antigravity 的清单，并提示 `agy plugin install` 会转换这个插件。这种转换没有测试，而且 Antigravity 也不会替换插件里的 `${CLAUDE_PROJECT_DIR}`。请用上面的步骤。
 
@@ -188,11 +188,11 @@ cd /absolute/path/to/project && DSH_TELEMETRY_DISABLED=1 dsh --profile headless 
 
 `--dump-config` 打印组合后的完整配置；`grep` 数出服务器条目，结果是 `1` 就说明补丁加上了服务器。`--patch` 写在任务前面，可以重复，而且从不保存。`--json` 把运行过程输出成事件流，代替最终回答；`DSH_TELEMETRY_DISABLED=1` 关闭 dsh 的遥测。工具名形如 `mcp__memlab__<tool>`，例如 `mcp__memlab__memfalsify_audit`，服务器的说明会加进系统提示词。无论是默认的 `workspace-write` 预设，还是 `DSH_PERMISSION_MODE=read-only`，MCP 调用都无需批准就执行了。这些预设约束的是 dsh 自己的工具，管不到服务器：MCP 客户端在 dsh 的沙箱之外启动它，而 memlab-mcp 本身只读。dsh 0.2.1-rc.2 不支持 MCP 提示词，所以没有 `audit_memory`、`review_memory_changes` 和 `explain_status`；资源通过它的 `list_mcp_resources` 和 `read_mcp_resource` 工具读取。
 
-想长期保留这个服务器，就把同一项加进 `~/.dsh/profiles/headless/cordis.patch.yml` 的列表（只影响 headless 配置档；上面的检查或第一次 headless 运行会建出这个文件，里面只有注释和 `[]`），或者加进 `~/.dsh/cordis.patch.yml`（影响所有配置档）。在原有内容上追加，不要整个替换文件。dsh 0.2.1-rc.2 没有项目目录占位符，所以 `--root` 是一个绝对路径。
+想长期保留这个服务器，就把同一项写进 `~/.dsh/profiles/headless/cordis.patch.yml`（只影响 headless 配置档），或者写进 `~/.dsh/cordis.patch.yml`（影响所有配置档；文件不存在就新建）。上面的检查或第一次 headless 运行会建出前一个文件，里面是三行注释和一个空列表 `[]`：把 `[]` 换成这一项。如果把这一项接在 `[]` 下面，文件就不是合法的 YAML，dsh 启动时会以退出码 1 结束。文件里已经有条目时，把这一项作为列表里的又一项加进去。这两个位置都只在临时的 `DSH_HOME` 里用 `--dump-config` 核对过，没有哪次运行用过。dsh 0.2.1-rc.2 没有项目目录占位符，所以 `--root` 是一个绝对路径。
 
 dsh 启动服务器时传入它自己的环境变量，但去掉 `DSH_*` 变量，以及名字里含有 `KEY`、`PASSWORD`、`SECRET` 或 `TOKEN` 的所有变量。除非你希望 `memfalsify_audit` 和 `memfalsify_diff` 把记忆和证据文本发给外部 API，否则不要加 `--allow-model-verifiers`。如果要加，就在这一项的 `config` 下写一个 `env:` 映射，传入验证器需要的每个 key，例如一行 `ANTHROPIC_API_KEY: !!js process.env.ANTHROPIC_API_KEY`：dsh 会对这个表达式求值，key 留在你的环境变量里，不进文件。这一点来自 dsh 的源码，没有实际试过。
 
-headless 运行用 `DEEPSEEK_API_KEY` 调用 DeepSeek 的 API，key 依次取自环境变量、启动目录下的 `.env`、`~/.dsh/.env`，花的是这个 key 所属 DeepSeek 账号的余额。每个新会话还会为生成标题额外发一个小请求。没有 key 时，运行以退出码 1 结束，报 `MISSING_CREDENTIAL`。dsh 的 web 配置档使用的 DeepSeek 账号登录没有试过；除非用补丁重新打开，headless 配置档会忽略它。
+headless 运行用 `DEEPSEEK_API_KEY` 调用 DeepSeek 的 API，key 依次取自环境变量、启动目录下的 `.env`、`~/.dsh/.env`，花的是这个 key 所属 DeepSeek 账号的余额。每个新会话还会为生成标题额外发一个小请求。没有 key 时，运行以退出码 1 结束，报 `MISSING_CREDENTIAL`。dsh 的 web 配置档还提供用 DeepSeek 账号登录，试运行没有试过。headless 运行既不读这种登录，也不读在 web 应用里保存的 key：headless 配置档关掉了读取它们的几项（`credentials`、`authorization` 和 `deepseek-account`），除非用补丁重新打开。`MISSING_CREDENTIAL` 的提示仍会让你去 web 应用的 Models 页面；headless 运行请按上面的方式设置 `DEEPSEEK_API_KEY`。
 
 ## 来源
 
