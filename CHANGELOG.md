@@ -204,16 +204,18 @@ Release 0.5 contains:
 
 - memfalsify: Antigravity's `@[label](file.md)` include named a second, broken target (`[label](file.md`). It is now one
   local link, and a block that opens with one is an index entry, as one opening with `[label](file.md)` is. Like any
-  link it is followed only inside the file's folder, while Antigravity resolves it against the rule file's folder: an
-  include in `.agents/rules/` that goes up out of that folder, such as `@[guide](../../docs/guide.md)`, is listed as
-  skipped, not followed.
+  link it is followed only inside the file's folder. Antigravity starts an include's path at the rule file's folder, so
+  an include in `.agents/rules/` that reaches a repository document goes up out of that folder, such as
+  `@[guide](../../docs/guide.md)`; memfalsify lists it as skipped, not followed.
 - memfalsify: a plain `memfalsify audit` (no MEMORY argument) read an agent file linked to another file in its folder
   that is no instruction file, and printed that file's lines as claims: `.claude/CLAUDE.md` linked to
   `.claude/settings.local.json`, or `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, which can hold `env`
   values. Parsing confines a file only to its own folder. The directory audit now also checks each discovered file
-  against the directory, as memlab-mcp, memlab-ui and the Action's `memory: auto` already did, and lists a file it
-  refuses under "Not searched for memory files" (`not_searched` in JSON) as `hidden component in resolved path`. Files
-  that are not links are audited as before. A file named on the command line is still confined to its own folder only.
+  against the directory, as memlab-mcp, memlab-ui and the Action's `memory: auto` already did for these files, and lists
+  a file it refuses under "Not searched for memory files" (`not_searched` in JSON) as `hidden component in resolved
+  path`. Files that are not links are audited as before. Two cases are still confined to their own folder only: a file
+  named on the command line, and a file that a chosen file links to or imports (memlab-mcp checks those against the
+  workspace, and the Action does not follow links).
 - memfalsify: a rule file in `.claude/rules/`, `.windsurf/rules/` or `.devin/rules/` named `AGENTS.md`, `CLAUDE.md`,
   `GEMINI.md` or `*.instructions.md` took the format of its name and lost the frontmatter fields of its folder
   (`paths`, or `trigger`, `globs` and `description`). The folder now decides, as it does for `.agents/rules/`.
