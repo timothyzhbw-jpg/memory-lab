@@ -23,6 +23,18 @@ INSTRUCTION_DIRS = (
 )
 
 
+# What an instruction file is made of. With ``instructions=True``, a path named like one of these must not resolve,
+# through a symlink, to a file that is not: ``.agents/AGENTS.md -> mcp_config.json`` or ``notes.md -> settings.json``
+# would print a config, ``env`` values included, as claims.
+MARKDOWN_SUFFIXES = (".md", ".mdc", ".markdown", ".mdx")
+NOT_MARKDOWN = "symlink leads to a file that is not Markdown"
+
+
+def markdown_name(name: str) -> bool:
+    """A file name an instruction file can have: Markdown (MDX included), or ``.cursorrules`` and ``.windsurfrules``."""
+    return name.lower().endswith(MARKDOWN_SUFFIXES) or name in INSTRUCTION_NAMES
+
+
 def _plain(parts: tuple[str, ...]) -> bool:
     return not any(part.startswith(".") or part in SKIP_DIRS for part in parts)
 
@@ -80,6 +92,10 @@ def below(path: Path, root: Path) -> PurePath:
 def input_path(root: Path, path: Path, *, directory: bool = False, instructions: bool = False) -> Path:
     """Resolve an input inside root, excluding hidden/skipped walked AND target components.
 
+    With ``instructions``, a file named like Markdown or an instruction file must also resolve to such a name
+    (``NOT_MARKDOWN``): a symlink cannot turn an agent file or a linked ``notes.md`` into a config, whatever root
+    the check starts from.
+
     Callers keep the walked path for reporting. The returned target must be opened without
     following new symlinks so a swap after this check cannot bypass the policy.
     """
@@ -105,4 +121,6 @@ def input_path(root: Path, path: Path, *, directory: bool = False, instructions:
         raise InputPathError("path escapes root") from None
     if reason := component_skip_reason(relative, directory=directory, instructions=instructions):
         raise InputPathError(reason + " in resolved path")
+    if instructions and not directory and markdown_name(walked.name) and not markdown_name(resolved.name):
+        raise InputPathError(NOT_MARKDOWN)
     return resolved

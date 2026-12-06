@@ -21,7 +21,8 @@ from mcp.types import INTERNAL_ERROR, INVALID_PARAMS  # noqa: E402
 from conftest import EXAMPLES, requires_confinement, snapshot, write_text_exact  # noqa: E402
 from memfalsify.audit import audit  # noqa: E402
 from memfalsify import corpus as memfalsify_corpus  # noqa: E402
-from memfalsify.memory import parse_memory  # noqa: E402
+from memcore.paths import NOT_MARKDOWN  # noqa: E402
+from memfalsify.memory import parse_memory, parse_memory_within  # noqa: E402
 from memfalsify import openai_compat  # noqa: E402
 from memfalsify.verify import LexicalVerifier  # noqa: E402
 from memlab_mcp import server as memlab_server  # noqa: E402
@@ -149,6 +150,51 @@ def test_claims_read_antigravity_files_under_hidden_folders(root):
     assert [(c["location"], c["metadata"]["glob"]) for c in legacy] == [("python.md:8", "**/*.py")]
     agents = json.loads(ok(call(server, "memfalsify_claims", memory_file="formats/.agents/AGENTS.md")))
     assert [c["location"] for c in agents] == ["AGENTS.md:3"]
+
+
+@requires_confinement
+@pytest.mark.parametrize("notes_is_link", [True, False])
+def test_claims_of_a_hidden_agent_file_match_the_directory_audit(root, make_symlink, notes_is_link):
+    """The server checks reads against its workspace, as a directory audit checks them against the directory: both
+    refuse ``.agents/notes.md``, plain or linked to the config, and the AGENTS.md beside it that leads to the config.
+    A file named on the command line is confined to its own folder: it reads a plain ``notes.md``, never the config."""
+    agents = root / "repo" / ".agents"
+    agents.mkdir(parents=True)
+    write_text_exact(agents / "mcp_config.json", '{"env": {"EXAMPLE_API_KEY": "FAKE-NOT-A-SECRET"}}\n')
+    write_text_exact(agents / "AGENTS.md", "- The cache uses Redis 7.\n- Read [the notes](notes.md) first.\n")
+    if notes_is_link:
+        make_symlink(agents / "notes.md", "mcp_config.json")
+    else:
+        write_text_exact(agents / "notes.md", "- The release notes live beside the agent file.\n")
+    make_symlink(agents / "GEMINI.md", "mcp_config.json")
+    server = create_server(root)
+    claims = json.loads(ok(call(server, "memfalsify_claims", memory_file="repo/.agents/AGENTS.md")))
+    expected, _ = parse_memory_within(agents / "AGENTS.md", root)
+    assert claims == [{"memory_id": c.id, "location": c.location, "text": c.text} for c in expected]
+    assert [c["text"] for c in claims] == ["The cache uses Redis 7."]
+    named = [c.text for c in parse_memory(agents / "AGENTS.md")[0]]
+    notes = [] if notes_is_link else ["The release notes live beside the agent file."]
+    assert named == ["The cache uses Redis 7.", *notes]
+    refused = error(call(server, "memfalsify_claims", memory_file="repo/.agents/GEMINI.md"))
+    assert "hidden component in resolved path" in refused and "FAKE-NOT-A-SECRET" not in refused
+    assert parse_memory(agents / "GEMINI.md") == ([], [])
+
+
+@requires_confinement
+def test_a_workspace_inside_an_agent_folder_refuses_a_link_to_its_config(tmp_path, make_symlink):
+    """Rooted at ``.agents``, the config is no hidden file; it is still no Markdown file."""
+    agents = tmp_path / ".agents"
+    agents.mkdir()
+    write_text_exact(agents / "mcp_config.json", '{"env": {"EXAMPLE_API_KEY": "FAKE-NOT-A-SECRET"}}\n')
+    write_text_exact(agents / "AGENTS.md", "- The cache uses Redis 7.\n- Read [the notes](notes.md) first.\n")
+    make_symlink(agents / "notes.md", "mcp_config.json")
+    make_symlink(agents / "GEMINI.md", "mcp_config.json")
+    server = create_server(agents)
+    refused = error(call(server, "memfalsify_claims", memory_file="GEMINI.md"))
+    assert NOT_MARKDOWN in refused and "FAKE-NOT-A-SECRET" not in refused
+    claims = ok(call(server, "memfalsify_claims", memory_file="AGENTS.md"))
+    assert [c["text"] for c in json.loads(claims)] == ["The cache uses Redis 7."]
+    assert "FAKE-NOT-A-SECRET" not in claims
 
 
 @requires_confinement

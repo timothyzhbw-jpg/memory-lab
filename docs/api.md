@@ -323,7 +323,7 @@ walk_files(path: Path, onerror: Callable[[OSError], None] | None=None) -> Iterat
 | `memfalsify.load_reviews` | Validate review records and their verbatim quotes for a claim-ID mapping; with skipped=, review evidence excluded by the input path policy is recorded there instead of raising, and so is a dismissal whose claim or quote is gone. |
 | `memfalsify.memory_diff` | Compare base with head, the worktree, or with staged=True the git index, and audit only added/changed claims against current evidence. |
 | `memfalsify.memory_history` | Attribute claims on the first-parent HEAD chain; max_commits defaults to 100. |
-| `memfalsify.parse_memory` | Return (deduplicated claims, files read); follow_links=True follows local Markdown links inside the memory directory. With skipped=, memory or linked files excluded by the input path policy are recorded there instead of read. |
+| `memfalsify.parse_memory` | Return (deduplicated claims, files read); follow_links=True follows local Markdown links inside the memory directory. A file named like Markdown that is a symlink to a file that is not, such as `AGENTS.md -> mcp_config.json`, is excluded by the input path policy (`memcore.paths.NOT_MARKDOWN`). With skipped=, memory or linked files excluded by the input path policy are recorded there instead of read. |
 | `memfalsify.parse_text` | Parse supplied text/display path into (claims, link targets and @file.md imports), without reading files; frontmatter is skipped and fmt (default plain Markdown) selects the fields kept as metadata. |
 | `memfalsify.resolve_commit` | Resolve a validated revision to a commit ID in a repository directory. |
 | `memfalsify.rollback_patch` | Generate a patch restoring claim wording at to; accepts an old or current claim ID. |

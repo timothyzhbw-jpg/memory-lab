@@ -75,6 +75,8 @@ Several files share one report, in path order: totals, a table of the files, the
 
 Naming a file, as in `memfalsify audit CLAUDE.md`, works as it always has: only that file, no evidence unless you pass `--evidence`, and only the skips of the evidence scan, so a review file or decision log inside `--evidence` reads as evidence there, except the file you pass with `--reviews`.
 
+Links and `@file.md` imports are followed one level deep, inside the file's own folder. A file named like Markdown that is a symlink to a file that is not, such as `.agents/AGENTS.md` linked to `.agents/mcp_config.json`, is skipped by `discover` and by every command, with the reason. A plain `memfalsify audit` also checks each file, and each file it links to, against the directory, by the rule memlab-mcp applies to its workspace: under a hidden folder only instruction files are read, so `@notes.md` in `.claude/CLAUDE.md` is listed as skipped. Naming the file reads `notes.md`, because a named file is bound by its own folder only; a memory you keep in a hidden folder, such as `~/.claude/CLAUDE.md` or `.claude/agent-memory/reviewer/MEMORY.md`, keeps reading its imports.
+
 ## Paths that exist nowhere
 
 Besides comparing words, `audit` looks up the paths a memory names. An agent file that points to `src/old/module.py` when that file is gone sends the agent the wrong way, and that can be checked exactly and offline. The claim then gets one more issue:

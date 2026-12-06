@@ -75,6 +75,8 @@ memfalsify audit
 
 指定文件，比如 `memfalsify audit CLAUDE.md`，和以前一样：只审计这个文件，除非传 `--evidence`，否则没有证据；并且只按证据扫描本身的规则跳过文件，所以 `--evidence` 里的审核文件或决策日志在这种用法下会被当作证据，用 `--reviews` 传入的那个文件除外。
 
+链接和 `@file.md` 导入只跟随一层，且只在文件自己所在的文件夹之内。名字像 Markdown、实际却是指向非 Markdown 文件的符号链接，例如指向 `.agents/mcp_config.json` 的 `.agents/AGENTS.md`，`discover` 和每个命令都会把它列为已跳过并写明原因。不指定文件的 `memfalsify audit` 还会按 memlab-mcp 对工作区用的同一条规则，从所审计的目录出发检查每个文件和它链接的每个文件：隐藏文件夹里只读指令文件，所以 `.claude/CLAUDE.md` 里的 `@notes.md` 会列为已跳过。指定这个文件时会读 `notes.md`，因为指定的文件只受它自己所在文件夹的限制；放在隐藏文件夹里的记忆，例如 `~/.claude/CLAUDE.md` 或 `.claude/agent-memory/reviewer/MEMORY.md`，照常读取它导入的文件。
+
 ## 哪里都找不到的路径
 
 除了比较文字，`audit` 还会查记忆里写到的路径。智能体文件指向 `src/old/module.py`，而那个文件已经没了，智能体就会走错路；这件事可以离线、准确地查出来。这条记忆会多一个问题：

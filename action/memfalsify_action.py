@@ -20,7 +20,7 @@ from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from memcore.display import one_line, report_text
-from memcore.paths import InputPathError, input_path
+from memcore.paths import NOT_MARKDOWN, InputPathError, input_path
 from memfalsify import AuditReport
 from memfalsify.cli import app
 from memfalsify.corpus import DIFF_HEADER, REPORT_HEADER
@@ -158,7 +158,10 @@ def discovered(env: dict[str, str]) -> list[str]:
         alias = f", same file as {_log_text(f.same_as)}" if f.same_as else ""
         print(f"MemFalsify: found {_log_text(f.path)} ({f.agent}{alias})", flush=True)
     for s in found.skipped:
-        print(f"MemFalsify: skipped {_log_text(s.path)}: {s.reason}", flush=True)
+        if s.reason.endswith(" in resolved path") or s.reason == NOT_MARKDOWN:  # a link the input policy refuses
+            annotate("warning", f"{s.path}: {s.reason}; skipping memory file")
+        else:
+            print(f"MemFalsify: skipped {_log_text(s.path)}: {s.reason}", flush=True)
     return found.distinct
 
 
