@@ -217,8 +217,9 @@ def test_the_directory_audit_follows_a_link_to_a_rule_file_but_not_where_a_linke
     assert sorted(texts) == ["Commits are signed.", "Style rules ask for tabs."]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows removes `..` from a path before it follows a symlink")
 def test_the_directory_is_resolved_as_discovery_resolves_it(tmp_path, monkeypatch, make_symlink):
-    """``link/..`` is the parent of where ``link`` leads, not the folder holding ``link``."""
+    """On POSIX, ``link/..`` is the parent of where ``link`` leads, not the folder holding ``link``."""
     write(tmp_path, {"real/.claude/CLAUDE.md": "- Commits are signed.\n\n@rules/a.md\n",
                      "real/.claude/notes.md": NOTES, "real/inner/README.md": "# Inner\n"})
     link(make_symlink, tmp_path / "real/.claude/rules/a.md", "../notes.md")
